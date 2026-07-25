@@ -1,0 +1,72 @@
+import type { ListaContactos } from "../interfaces";
+import type { ListasContactosFilterParams, ApiResponse } from "@/interfaces/ApiResponse";
+import apiClient from "./api/apiClient";
+
+export const listasService = {
+  getAll: async (params?: ListasContactosFilterParams): Promise<ApiResponse<ListaContactos>> => {
+    const res = await apiClient.get("/listas-contactos", { params });
+    // console.log({ dataDebug: res.data });
+    return res.data;
+  },
+
+  getById: async (id: number) => {
+    const res = await apiClient.get(`/listas-contactos/${id}`);
+    console.log("detalle en eservicio", res.data);
+    return res.data;
+  },
+
+  create: async (data: Pick<ListaContactos, "nombre" | "descripcion">) => {
+    const res = await apiClient.post("/listas-contactos", data);
+    return res.data;
+  },
+
+  update: async (id: number, data: Partial<ListaContactos>) => {
+    const res = await apiClient.put(`/listas-contactos/${id}`, data);
+    return res.data;
+  },
+
+  delete: async (id: number) => {
+    const res = await apiClient.delete(`/listas-contactos/${id}`);
+    return res.data;
+  },
+
+  // importarContactos: async (file: File, listaId?: number) => {
+  //   const formData = new FormData();
+  //   formData.append("file", file);
+  //   if (listaId) formData.append("listaId", listaId.toString());
+
+  //   const res = await apiClient.post(`/contactos/importar`, formData, {
+  //     headers: { "Content-Type": "multipart/form-data" },
+  //   });
+  //   return res.data;
+  // },
+
+  importarContactos: (file: File, listaId?: number) => {
+    const formData = new FormData();
+    formData.append("file", file);
+    if (listaId) formData.append("listaId", listaId.toString());
+
+    return apiClient.post(`/contactos/importar`, formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+  },
+
+  agregarContactos: async (listaId: number, contactosIds: number[]) => {
+    const res = await apiClient.post(`/listas-contactos/${listaId}/agregar-contactos`, {
+      contactos: contactosIds,
+    });
+    return res.data;
+  },
+
+  eliminarContactos: async (listaId: number, contactosIds: number[]) => {
+    const res = await apiClient.post(`/listas-contactos/${listaId}/remover-contactos`, {
+      contactos: contactosIds,
+    });
+    return res.data;
+  },
+
+  cambiarEstado: async (id: number, estado: ListaContactos["estado"]) => {
+    const res = await apiClient.patch(`/listas-contactos/${id}/estado`, { estado });
+    return res.data;
+  },
+};
