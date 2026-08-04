@@ -1,54 +1,38 @@
-import apiClient from "@/services/api/apiClient";
-import type { LoginResponse, User } from "../types/auth.types";
+import apiClient, { fetchCsrfCookie } from "@/services/api/apiClient";
+import type { User } from "../types/auth.types";
+
+interface LoginCredentials {
+  email: string;
+  password: string;
+  rememberMe?: boolean;
+}
 
 const authService = {
-    // Login de usuario
-    async login(credentials: { email: string; password: string }): Promise<LoginResponse> {
-        const response = await apiClient.post('/login', credentials);
-        //console.log('Respuesta del servidor:', response.data);
-        return response.data;
-    },
+  async login({ email, password, rememberMe }: LoginCredentials): Promise<User> {
+    // Necesario antes de cualquier request que mute estado sin sesión previa
+    await fetchCsrfCookie();
+    const { data } = await apiClient.post("/login", {
+      email,
+      password,
+      remember: !!rememberMe,
+    });
+    return data.usuario as User;
+  },
 
-    // Logout
-    logout: async () => {
-        const res = await apiClient.post("/log-out");
-        return res.data;
-    },
+  async logout(): Promise<void> {
+    await apiClient.post("/log-out");
+  },
 
-    // Obtener token
-    getTokenFromStorage(): string | null {
-        return localStorage.getItem("token") || sessionStorage.getItem("token");
-    },
-
-    // Obtener datos del usuario
-    getUserFromStorage(): User | null {
-        try {
-            const userData = localStorage.getItem("user") || sessionStorage.getItem("user");
-            return userData ? JSON.parse(userData) : null;
-        } catch (error) {
-            console.error("Error obteniendo datos del usuario:", error);
-            return null;
-        }
-    },
-
-    // Verificar si el usuario está autenticado
-    isAuthenticated(): boolean {
-        return !!this.getTokenFromStorage();
-    },
-
-    // Obtener rol del usuario 
-    getUserRole(): string | null {
-        const user = this.getUserFromStorage();
-        return user?.rol || null;
-    },
-
-    // Limpiar datos de autenticación
-    clearAuthData(): void {
-        localStorage.removeItem("token");
-        sessionStorage.removeItem("token");
-        localStorage.removeItem("user");
-        sessionStorage.removeItem("user");
+  /** Devuelve el usuario autenticado o null si no hay sesión (401). */
+  async getMe(): Promise<User | null> {
+    try {
+      const { data } = await apiClient.get("/me");
+      return data.usuario as User;
+    } catch (error: any) {
+      if (error?.response?.status === 401) return null;
+      throw error;
     }
+  },
 };
 
 export default authService;

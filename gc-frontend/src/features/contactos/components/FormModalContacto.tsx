@@ -24,7 +24,6 @@ const FormModalContacto = ({ isOpen, onClose, onSuccess, contacto }: FormModalCo
         estado: 'activo'
     });
 
-    // Reset form when modal opens/closes or contacto changes
     useEffect(() => {
         if (isOpen) {
             if (contacto) {
@@ -57,8 +56,6 @@ const FormModalContacto = ({ isOpen, onClose, onSuccess, contacto }: FormModalCo
 
         try {
             if (contacto) {
-                // console.log('datos a actulizad', formData)
-                // console.log('id actulizar', contacto.id)
                 await contactoService.update(contacto.id, formData);
                 notify('success', "Contacto actualizado correctamente");
             } else {
@@ -94,27 +91,27 @@ const FormModalContacto = ({ isOpen, onClose, onSuccess, contacto }: FormModalCo
             onClick={handleBackdropClick}
             className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50"
         >
-            <div className="bg-white rounded-2xl shadow-xl w-full max-w-md max-h-[90vh] overflow-y-auto">
+            <div className="bg-surface rounded-2xl shadow-lg w-full max-w-md max-h-[90vh] overflow-y-auto">
                 {/* Header */}
-                <div className="flex items-center justify-between p-6 border-b border-gray-200">
+                <div className="flex items-center justify-between p-6 border-b border-border">
                     <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-lg bg-[#01D69D] flex items-center justify-center">
+                        <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
                             <UserPlus className="w-4 h-4 text-white" />
                         </div>
                         <div>
-                            <h2 className="text-lg font-semibold text-gray-900">
+                            <h2 className="text-lg font-semibold text-text">
                                 {contacto ? 'Editar Contacto' : 'Nuevo Contacto'}
                             </h2>
-                            <p className="text-sm text-gray-600">
+                            <p className="text-sm text-text-secondary">
                                 {contacto ? 'Actualiza la información del contacto' : 'Agrega un nuevo contacto a tu lista'}
                             </p>
                         </div>
                     </div>
                     <button
                         onClick={onClose}
-                        className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+                        className="p-2 text-text-secondary hover:bg-border-light rounded-lg transition-colors"
                     >
-                        <X className="w-5 h-5 text-gray-500" />
+                        <X className="w-5 h-5" />
                     </button>
                 </div>
 
@@ -123,7 +120,7 @@ const FormModalContacto = ({ isOpen, onClose, onSuccess, contacto }: FormModalCo
                     <div className="grid grid-cols-2 gap-4">
                         {/* Nombre */}
                         <div className="col-span-1">
-                            <label className="block text-sm font-medium text-gray-700 mb-1">
+                            <label className="block text-sm font-medium text-text-secondary mb-1">
                                 Nombre *
                             </label>
                             <input
@@ -133,13 +130,13 @@ const FormModalContacto = ({ isOpen, onClose, onSuccess, contacto }: FormModalCo
                                 onChange={handleChange}
                                 placeholder="Juan"
                                 required
-                                className="w-full px-3 py-2 border outline-none border-gray-300 rounded-lg focus:ring-2 focus:ring-[#01D69D] focus:border-transparent"
+                                className="w-full px-3 py-2 border border-input-border bg-input-bg text-text rounded-lg outline-none focus:border-input-focus focus:ring-2 focus:ring-primary-light transition-all duration-200"
                             />
                         </div>
 
                         {/* Apellido */}
                         <div className="col-span-1">
-                            <label className="block text-sm font-medium text-gray-700 mb-1">
+                            <label className="block text-sm font-medium text-text-secondary mb-1">
                                 Apellido *
                             </label>
                             <input
@@ -149,14 +146,14 @@ const FormModalContacto = ({ isOpen, onClose, onSuccess, contacto }: FormModalCo
                                 onChange={handleChange}
                                 placeholder="Pérez"
                                 required
-                                className="w-full px-3 py-2 border outline-none border-gray-300 rounded-lg focus:ring-2 focus:ring-[#01D69D] focus:border-transparent"
+                                className="w-full px-3 py-2 border border-input-border bg-input-bg text-text rounded-lg outline-none focus:border-input-focus focus:ring-2 focus:ring-primary-light transition-all duration-200"
                             />
                         </div>
                     </div>
 
                     {/* Email */}
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                        <label className="block text-sm font-medium text-text-secondary mb-1">
                             Email *
                         </label>
                         <input
@@ -166,13 +163,13 @@ const FormModalContacto = ({ isOpen, onClose, onSuccess, contacto }: FormModalCo
                             onChange={handleChange}
                             placeholder="juan@ejemplo.com"
                             required
-                            className="w-full px-3 py-2 border outline-none border-gray-300 rounded-lg focus:ring-2 focus:ring-[#01D69D] focus:border-transparent"
+                            className="w-full px-3 py-2 border border-input-border bg-input-bg text-text rounded-lg outline-none focus:border-input-focus focus:ring-2 focus:ring-primary-light transition-all duration-200"
                         />
                     </div>
 
                     {/* Teléfono */}
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                        <label className="block text-sm font-medium text-text-secondary mb-1">
                             Teléfono
                         </label>
                         <input
@@ -181,14 +178,14 @@ const FormModalContacto = ({ isOpen, onClose, onSuccess, contacto }: FormModalCo
                             value={formData.telefono}
                             onChange={handleChange}
                             placeholder="+1 234 567 8900"
-                            className="w-full px-3 py-2 border outline-none border-gray-300 rounded-lg focus:ring-2 focus:ring-[#01D69D] focus:border-transparent"
+                            className="w-full px-3 py-2 border border-input-border bg-input-bg text-text rounded-lg outline-none focus:border-input-focus focus:ring-2 focus:ring-primary-light transition-all duration-200"
                         />
                     </div>
 
                     <div className="grid grid-cols-2 gap-4">
                         {/* País */}
                         <div className="col-span-1">
-                            <label className="block text-sm font-medium text-gray-700 mb-1">
+                            <label className="block text-sm font-medium text-text-secondary mb-1">
                                 País
                             </label>
                             <input
@@ -197,13 +194,13 @@ const FormModalContacto = ({ isOpen, onClose, onSuccess, contacto }: FormModalCo
                                 value={formData.pais}
                                 onChange={handleChange}
                                 placeholder="México"
-                                className="w-full px-3 py-2 border outline-none border-gray-300 rounded-lg focus:ring-2 focus:ring-[#01D69D] focus:border-transparent"
+                                className="w-full px-3 py-2 border border-input-border bg-input-bg text-text rounded-lg outline-none focus:border-input-focus focus:ring-2 focus:ring-primary-light transition-all duration-200"
                             />
                         </div>
 
                         {/* Ciudad */}
                         <div className="col-span-1">
-                            <label className="block text-sm font-medium text-gray-700 mb-1">
+                            <label className="block text-sm font-medium text-text-secondary mb-1">
                                 Ciudad
                             </label>
                             <input
@@ -212,21 +209,21 @@ const FormModalContacto = ({ isOpen, onClose, onSuccess, contacto }: FormModalCo
                                 value={formData.ciudad}
                                 onChange={handleChange}
                                 placeholder="Ciudad de México"
-                                className="w-full px-3 py-2 border outline-none border-gray-300 rounded-lg focus:ring-2 focus:ring-[#01D69D] focus:border-transparent"
+                                className="w-full px-3 py-2 border border-input-border bg-input-bg text-text rounded-lg outline-none focus:border-input-focus focus:ring-2 focus:ring-primary-light transition-all duration-200"
                             />
                         </div>
                     </div>
 
                     {/* Estado */}
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                        <label className="block text-sm font-medium text-text-secondary mb-1">
                             Estado
                         </label>
                         <select
                             name="estado"
                             value={formData.estado}
                             onChange={handleChange}
-                            className="w-full px-3 py-2 border outline-none border-gray-300 rounded-lg focus:ring-2 focus:ring-[#01D69D] focus:border-transparent"
+                            className="w-full px-3 py-2 border border-input-border bg-input-bg text-text rounded-lg outline-none focus:border-input-focus focus:ring-2 focus:ring-primary-light transition-all duration-200"
                         >
                             <option value="activo">Activo</option>
                             <option value="inactivo">Inactivo</option>
@@ -240,14 +237,14 @@ const FormModalContacto = ({ isOpen, onClose, onSuccess, contacto }: FormModalCo
                             type="button"
                             onClick={onClose}
                             disabled={loading}
-                            className="flex-1 px-4 py-2 border outline-none border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 disabled:opacity-50 transition-colors"
+                            className="flex-1 px-4 py-2 border border-border text-text-secondary rounded-lg hover:bg-border-light hover:text-text disabled:opacity-50 transition-all duration-200"
                         >
                             Cancelar
                         </button>
                         <button
                             type="submit"
                             disabled={loading}
-                            className="flex-1 px-4 py-2 bg-[#01D69D] text-white rounded-lg hover:bg-[#00c38a] disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
+                            className="flex-1 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-hover hover:shadow-md disabled:opacity-50 transition-all duration-200 flex items-center justify-center gap-2"
                         >
                             {loading ? (
                                 <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />

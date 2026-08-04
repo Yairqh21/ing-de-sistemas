@@ -81,9 +81,9 @@ const ModalAgregarContactos: React.FC<ModalAgregarContactosProps> = ({
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-      <div className="bg-white rounded-xl max-w-3xl w-full max-h-[85vh] overflow-hidden flex flex-col animate-fade-in">
+      <div className="bg-surface rounded-xl max-w-3xl w-full max-h-[85vh] overflow-hidden flex flex-col animate-fade-in">
         {/* Header */}
-        <div className="p-3 bg-gradient-to-r from-[#01D69D] to-[#00c38a] text-white">
+        <div className="p-3 bg-primary text-white">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <div className="p-1.5 bg-white/20 rounded-lg">
@@ -105,67 +105,70 @@ const ModalAgregarContactos: React.FC<ModalAgregarContactosProps> = ({
         </div>
 
         {/* Barra de búsqueda  */}
-        <div className="p-3 border-b border-gray-200">
+        <div className="p-3 border-b border-border">
           <div className="relative">
-            <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 transform -translate-y-1/2" />
+            <Search className="w-4 h-4 text-text-muted absolute left-3 top-1/2 transform -translate-y-1/2" />
             <input
               type="text"
               placeholder="Buscar contactos por nombre, correo o teléfono..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-9 pr-8 py-2.5 bg-gray-50 rounded-lg text-gray-800 focus:ring-2 focus:ring-[#01D69D] focus:outline-none transition-all"
+              className="w-full pl-9 pr-8 py-2.5 bg-border-light rounded-lg text-text focus:ring-2 focus:ring-primary-light focus:border-input-focus focus:outline-none transition-all duration-200"
             />
             {searchTerm && (
               <button
                 onClick={handleClearSearch}
-                className="absolute right-2 top-1/2 transform -translate-y-1/2 p-1 hover:bg-gray-200 rounded-full transition-colors"
+                className="absolute right-2 top-1/2 transform -translate-y-1/2 p-1 hover:bg-border rounded-full transition-colors"
                 aria-label="Limpiar búsqueda"
               >
-                <X className="w-3 h-3 text-gray-400 hover:text-gray-600" />
+                <X className="w-3 h-3 text-text-muted hover:text-text-secondary" />
               </button>
             )}
             {loading && (
               <div className="absolute right-10 top-1/2 transform -translate-y-1/2">
-                <div className="w-4 h-4 border-2 border-[#01D69D] border-t-transparent rounded-full animate-spin" />
+                <div className="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
               </div>
             )}
           </div>
           {searchTerm.trim() && (
-            <div className="mt-2 text-xs text-gray-600">
-              Buscando: "<span className="font-medium">{searchTerm}</span>"
+            <div className="mt-2 text-xs text-text-secondary">
+              Buscando: "<span className="font-medium text-text">{searchTerm}</span>"
               {debouncedSearchTerm !== searchTerm && (
-                <span className="ml-2 text-[#01D69D] animate-pulse">Buscando...</span>
+                <span className="ml-2 text-primary animate-pulse">Buscando...</span>
               )}
             </div>
           )}
         </div>
 
         {/* Contador */}
-        <div className="px-3 py-2 bg-gray-50 border-b border-gray-200">
+        <div className="px-3 py-2 bg-border-light border-b border-border">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <button
                 onClick={toggleSelectAll}
                 disabled={contactos.length === 0}
-                className={`flex items-center gap-1.5 px-2.5 py-1 border rounded-md transition-colors text-sm ${contactos.length === 0
-                  ? 'bg-gray-100 border-gray-200 text-gray-400 cursor-not-allowed'
-                  : 'bg-white border-gray-300 hover:bg-gray-100 text-gray-700 cursor-pointer'
+                className={`flex items-center gap-1.5 px-2.5 py-1 border rounded-md transition-colors text-sm ${
+                  contactos.length === 0
+                    ? 'bg-border-light border-border text-text-muted cursor-not-allowed'
+                    : 'bg-surface border-border hover:bg-border-light text-text-secondary cursor-pointer'
                 }`}
               >
-                <div className={`w-4 h-4 border rounded flex items-center justify-center ${allSelected ? 'bg-[#01D69D] border-[#01D69D]' : 'border-gray-400'}`}>
+                <div className={`w-4 h-4 border rounded flex items-center justify-center ${
+                  allSelected ? 'bg-primary border-primary' : 'border-border'
+                }`}>
                   {allSelected && <Check className="w-2.5 h-2.5 text-white" />}
                 </div>
                 <span className="font-medium">
                   {allSelected ? 'Deseleccionar' : 'Seleccionar'}
                 </span>
               </button>
-              <span className="text-xs text-gray-600">
+              <span className="text-xs text-text-secondary">
                 {contactos.length} contacto{contactos.length !== 1 ? 's' : ''} encontrado{contactos.length !== 1 ? 's' : ''}
               </span>
             </div>
-            <div className="flex items-center gap-1.5 px-2.5 py-1 bg-[#01D69D]/10 rounded-md">
-              <Check className="w-3 h-3 text-[#01D69D]" />
-              <span className="text-xs font-semibold text-[#01D69D]">
+            <div className="flex items-center gap-1.5 px-2.5 py-1 bg-primary/10 rounded-md">
+              <Check className="w-3 h-3 text-primary" />
+              <span className="text-xs font-semibold text-primary">
                 {selectedContactos.length} seleccionado{selectedContactos.length !== 1 ? 's' : ''}
               </span>
             </div>
@@ -177,13 +180,13 @@ const ModalAgregarContactos: React.FC<ModalAgregarContactosProps> = ({
           {loading && contactos.length === 0 ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 p-3">
               {[...Array(9)].map((_, i) => (
-                <div key={i} className="animate-pulse p-3 bg-gray-50 rounded-lg">
+                <div key={i} className="animate-pulse p-3 bg-border-light rounded-lg">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 bg-gray-200 rounded-md" />
+                    <div className="w-10 h-10 bg-border rounded-md" />
                     <div className="space-y-2 flex-1">
-                      <div className="h-4 bg-gray-200 rounded w-32" />
-                      <div className="h-3 bg-gray-200 rounded w-48" />
-                      <div className="h-3 bg-gray-200 rounded w-24" />
+                      <div className="h-4 bg-border rounded w-32" />
+                      <div className="h-3 bg-border rounded w-48" />
+                      <div className="h-3 bg-border rounded w-24" />
                     </div>
                   </div>
                 </div>
@@ -191,17 +194,17 @@ const ModalAgregarContactos: React.FC<ModalAgregarContactosProps> = ({
             </div>
           ) : contactos.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-10 text-center px-4">
-              <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center mb-3">
-                <Users className="w-6 h-6 text-gray-400" />
+              <div className="w-12 h-12 bg-border-light rounded-full flex items-center justify-center mb-3">
+                <Users className="w-6 h-6 text-text-muted" />
               </div>
-              <h3 className="text-sm font-semibold text-gray-900 mb-1">No se encontraron contactos</h3>
-              <p className="text-xs text-gray-600 max-w-xs">
+              <h3 className="text-sm font-semibold text-text mb-1">No se encontraron contactos</h3>
+              <p className="text-xs text-text-secondary max-w-xs">
                 {searchTerm ? `Sin resultados para "${searchTerm}"` : 'No hay contactos activos disponibles'}
               </p>
               {searchTerm && (
                 <button
                   onClick={handleClearSearch}
-                  className="mt-3 px-3 py-1.5 text-xs bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors"
+                  className="mt-3 px-3 py-1.5 text-xs bg-border-light hover:bg-border text-text-secondary rounded-lg transition-colors"
                 >
                   Limpiar búsqueda
                 </button>
@@ -215,46 +218,53 @@ const ModalAgregarContactos: React.FC<ModalAgregarContactosProps> = ({
                   <div
                     key={contacto.id}
                     onClick={() => toggleContactoSelection(contacto.id)}
-                    className={`p-2.5 rounded-lg border cursor-pointer transition-all ${isSelected
-                      ? 'border-[#01D69D] bg-[#01D69D]/5'
-                      : 'border-gray-200 hover:border-[#01D69D]/30'
+                    className={`p-2.5 rounded-lg border cursor-pointer transition-all ${
+                      isSelected
+                        ? 'border-primary bg-primary/5'
+                        : 'border-border hover:border-primary/30'
                     }`}
                   >
                     <div className="flex items-start gap-2">
                       <div className="relative">
-                        <div className="w-10 h-10 rounded-md bg-gradient-to-br from-[#01D69D] to-[#00c38a] flex items-center justify-center text-white text-sm font-semibold">
+                        <div className="w-10 h-10 rounded-md bg-primary flex items-center justify-center text-white text-sm font-semibold">
                           {contacto.nombre?.charAt(0).toUpperCase() || 'C'}
                           {contacto.apellido?.charAt(0).toUpperCase() || '?'}
                         </div>
-                        <div className={`absolute -top-1 -right-1 w-5 h-5 rounded-full border border-white flex items-center justify-center ${isSelected ? 'bg-[#01D69D]' : 'bg-white'}`}>
+                        <div className={`absolute -top-1 -right-1 w-5 h-5 rounded-full border border-surface flex items-center justify-center ${
+                          isSelected ? 'bg-primary' : 'bg-surface'
+                        }`}>
                           {isSelected && <Check className="w-2.5 h-2.5 text-white" />}
                         </div>
                       </div>
                       <div className="flex-1 min-w-0">
-                        <h3 className="font-medium text-[#1F2933] text-sm truncate">
+                        <h3 className="font-medium text-text text-sm truncate">
                           {contacto.nombre} {contacto.apellido}
                         </h3>
                         <div className="flex items-center gap-1 mt-1">
-                          <div className={`w-1.5 h-1.5 rounded-full ${contacto.estado === 'activo' ? 'bg-[#01D69D]' : 'bg-orange-400'}`} />
-                          <span className={`text-xs font-medium ${contacto.estado === 'activo' ? 'text-[#01D69D]' : 'text-orange-600'}`}>
+                          <div className={`w-1.5 h-1.5 rounded-full ${
+                            contacto.estado === 'activo' ? 'bg-success' : 'bg-warning'
+                          }`} />
+                          <span className={`text-xs font-medium ${
+                            contacto.estado === 'activo' ? 'text-success' : 'text-warning'
+                          }`}>
                             {contacto.estado}
                           </span>
                         </div>
-                        <p className="text-xs text-gray-600 truncate mt-1.5" title={contacto.correo}>
+                        <p className="text-xs text-text-secondary truncate mt-1.5" title={contacto.correo}>
                           {contacto.correo}
                         </p>
                         {contacto.telefono && (
-                          <p className="text-xs text-gray-500 truncate mt-0.5">
+                          <p className="text-xs text-text-muted truncate mt-0.5">
                             {contacto.telefono}
                           </p>
                         )}
                         {contacto.pais && (
                           <div className="mt-2 flex items-center gap-1">
-                            <div className="px-1.5 py-0.5 bg-gray-100 rounded text-[10px] text-gray-600">
+                            <div className="px-1.5 py-0.5 bg-border-light rounded text-[10px] text-text-secondary">
                               {contacto.pais}
                             </div>
                             {contacto.ciudad && (
-                              <div className="px-1.5 py-0.5 bg-gray-100 rounded text-[10px] text-gray-600">
+                              <div className="px-1.5 py-0.5 bg-border-light rounded text-[10px] text-text-secondary">
                                 {contacto.ciudad}
                               </div>
                             )}
@@ -270,27 +280,27 @@ const ModalAgregarContactos: React.FC<ModalAgregarContactosProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="p-3 border-t border-gray-200 bg-white">
+        <div className="p-3 border-t border-border bg-surface">
           <div className="flex items-center justify-between">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2.5 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-all flex items-center gap-1.5 font-medium"
+              className="px-4 py-2.5 border border-border text-text-secondary rounded-lg hover:bg-border-light hover:text-text transition-all duration-200 flex items-center gap-1.5 font-medium"
             >
               <X className="w-3.5 h-3.5" />
               Cancelar
             </button>
             <div className="flex items-center gap-3">
               <div className="text-right">
-                <p className="text-xs text-gray-600">Contactos seleccionados</p>
-                <p className="text-sm font-bold text-gray-900">
+                <p className="text-xs text-text-secondary">Contactos seleccionados</p>
+                <p className="text-sm font-bold text-text">
                   {selectedContactos.length} de {contactos.length}
                 </p>
               </div>
               <button
                 onClick={handleSubmit}
                 disabled={selectedContactos.length === 0 || isSubmitting}
-                className="px-5 py-2.5 bg-[#01D69D] hover:bg-[#00c38a] text-white rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2 text-sm font-medium shadow-sm hover:shadow-md min-w-[140px]"
+                className="px-5 py-2.5 bg-primary hover:bg-primary-hover text-white rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 flex items-center justify-center gap-2 text-sm font-medium shadow-sm hover:shadow-md min-w-[140px]"
               >
                 {isSubmitting ? (
                   <>

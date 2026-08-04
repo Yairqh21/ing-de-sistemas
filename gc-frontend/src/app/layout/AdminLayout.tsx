@@ -1,27 +1,27 @@
-import { useState } from "react";
 import Header from "@/components/common/Header";
 import Sidebar from "@/components/common/Sidebar";
 import AdminRoutes from "../routes/AdminRoutes";
+import { useSidebarSync } from "@/hooks/useSidebarSync";
+import { useSidebarStore } from "@/store/useSidebarStore";
 
 const AdminLayout = () => {
-  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+  
+  useSidebarSync();
 
-  const toggleSidebar = () => {
-    setIsMobileSidebarOpen(!isMobileSidebarOpen);
-  };
-
-  const closeSidebar = () => {
-    setIsMobileSidebarOpen(false);
-  };
+  const isMobileOpen = useSidebarStore((s) => s.isMobileOpen);
 
   return (
     <div className="flex h-screen w-full bg-gray-50 text-gray-900 overflow-hidden">
-      <Sidebar isMobileOpen={isMobileSidebarOpen} closeSidebar={closeSidebar} />
+      <Sidebar />
 
       <div className="flex flex-1 flex-col overflow-hidden">
-        <Header toggleSidebar={toggleSidebar} />
+        <Header />
 
-        <main className="flex-1 overflow-y-auto bg-white p-4 md:p-6">
+        <main
+          className={`flex-1 bg-white p-4 md:p-6 ${
+            isMobileOpen ? "overflow-hidden" : "overflow-y-auto"
+          }`}
+        >
           <AdminRoutes />
         </main>
       </div>

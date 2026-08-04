@@ -7,9 +7,9 @@
     "types": ["node"],
     "skipLibCheck": true,
     /* Alias */
-    "baseUrl": ".",
+    // "baseUrl": ".",
     "paths": {
-      "@/*": ["src/*"]
+      "@/*": ["./src/*"]
     },
 
     /* Bundler mode */

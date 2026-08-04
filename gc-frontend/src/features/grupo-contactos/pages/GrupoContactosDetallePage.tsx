@@ -108,20 +108,20 @@ const GrupoContactosDetallePage: React.FC = () => {
   const getEstadoColor = (estado: string) => {
     switch (estado?.toLowerCase()) {
       case 'activo':
-        return 'bg-[#01D69D]/10 text-[#01D69D] border border-[#01D69D]/20';
+        return 'bg-success/10 text-success border border-success/20';
       case 'inactivo':
-        return 'bg-[#FDBA74]/10 text-[#FDBA74] border border-[#FDBA74]/20';
+        return 'bg-warning/10 text-warning border border-warning/20';
       case 'excluido':
-        return 'bg-[#FB7185]/10 text-[#FB7185] border border-[#FB7185]/20';
+        return 'bg-danger/10 text-danger border border-danger/20';
       default:
-        return 'bg-gray-100 text-gray-800';
+        return 'bg-border-light text-text-secondary';
     }
   };
 
   if (loading && !lista) {
     return (
       <div className="flex justify-center items-center h-64">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#01D69D]"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
       </div>
     );
   }
@@ -132,19 +132,19 @@ const GrupoContactosDetallePage: React.FC = () => {
         <div className="flex items-center gap-3">
           <button
             onClick={handleBack}
-            className="p-2 hover:bg-[#F3F4F6] rounded-lg transition-colors text-[#1F2933]"
+            className="p-2 hover:bg-border-light rounded-lg transition-colors text-text"
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
-          <h1 className="text-2xl font-bold text-[#1F2933]">Lista no encontrada</h1>
+          <h1 className="text-2xl font-bold text-text">Lista no encontrada</h1>
         </div>
-        <div className="bg-white rounded-2xl shadow-sm border border-[#F3F4F6] p-8 text-center">
-          <Users className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-          <h3 className="text-lg font-medium text-gray-900 mb-2">Lista no disponible</h3>
-          <p className="text-gray-500 mb-4">La lista que buscas no existe o ha sido eliminada.</p>
+        <div className="bg-surface rounded-2xl shadow-sm border border-border p-8 text-center">
+          <Users className="w-16 h-16 text-text-muted mx-auto mb-4" />
+          <h3 className="text-lg font-medium text-text mb-2">Lista no disponible</h3>
+          <p className="text-text-secondary mb-4">La lista que buscas no existe o ha sido eliminada.</p>
           <button
             onClick={handleBack}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-[#01D69D] text-white rounded-lg hover:bg-[#00c38a] transition-colors"
+            className="inline-flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-hover transition-colors"
           >
             Volver a Grupos
           </button>
@@ -161,21 +161,21 @@ const GrupoContactosDetallePage: React.FC = () => {
         <div className="flex items-start gap-3">
           <button
             onClick={handleBack}
-            className="p-2 hover:bg-[#F3F4F6] rounded-lg transition-colors text-[#1F2933] flex-shrink-0 mt-1"
+            className="p-2 hover:bg-border-light rounded-lg transition-colors text-text flex-shrink-0 mt-1"
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
 
           <div className="flex items-start gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-[#01D69D] to-[#00c38a] flex items-center justify-center flex-shrink-0">
+            <div className="w-10 h-10 rounded-lg bg-primary flex items-center justify-center flex-shrink-0">
               <Users className="w-5 h-5 text-white" />
             </div>
 
             <div className="min-w-0">
-              <h1 className="text-xl sm:text-2xl font-bold text-[#1F2933] truncate">
+              <h1 className="text-xl sm:text-2xl font-bold text-text truncate">
                 {lista.nombre}
               </h1>
-              <p className="text-[#6B7280] text-sm mt-1 line-clamp-2">
+              <p className="text-text-secondary text-sm mt-1 line-clamp-2">
                 {lista.descripcion || 'Sin descripción'}
               </p>
             </div>
@@ -184,28 +184,30 @@ const GrupoContactosDetallePage: React.FC = () => {
 
         {/* Contador de contactos */}
         <div className="flex items-center justify-end sm:justify-start">
-          <span className="text-sm text-[#6B7280] bg-[#F3F4F6] px-3 py-1.5 rounded-lg whitespace-nowrap">
-            <span className="font-semibold text-[#1F2933]">{contactos.length}</span> contactos
+          <span className="text-sm text-text-secondary bg-border-light px-3 py-1.5 rounded-lg whitespace-nowrap">
+            <span className="font-semibold text-text">{contactos.length}</span> contactos
           </span>
         </div>
       </div>
 
       {/* Panel Principal */}
-      <div className="bg-white rounded-2xl shadow-sm border border-[#F3F4F6] overflow-hidden">
+      <div className="bg-surface rounded-2xl shadow-sm border border-border overflow-hidden">
         {/* Barra de Herramientas */}
-        <div className="px-4 py-3 border-b border-[#F3F4F6] bg-gradient-to-r from-[#F9FAFB] to-white">
+        <div className="px-4 py-3 border-b border-border bg-border-light">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
             <div className="flex items-center gap-3">
               <button
                 onClick={toggleSelectAll}
-                className={`flex items-center gap-2 px-3 py-1.5 rounded-lg transition-colors ${selectAll
-                  ? 'bg-[#01D69D]/10 text-[#01D69D] border border-[#01D69D]/20'
-                  : 'bg-white border border-[#E5E7EB] hover:bg-[#F9FAFB]'}`}
+                className={`flex items-center gap-2 px-3 py-1.5 rounded-lg transition-colors ${
+                  selectAll
+                    ? 'bg-primary/10 text-primary border border-primary/20'
+                    : 'bg-surface border border-border hover:bg-border-light'
+                }`}
               >
-                <div className={`w-4 h-4 border rounded flex items-center justify-center ${selectAll ? 'bg-[#01D69D] border-[#01D69D]' : 'border-[#9CA3AF]'}`}>
-                  {selectAll && (
-                    <div className="w-2 h-2 bg-white rounded-sm" />
-                  )}
+                <div className={`w-4 h-4 border rounded flex items-center justify-center ${
+                  selectAll ? 'bg-primary border-primary' : 'border-text-muted'
+                }`}>
+                  {selectAll && <div className="w-2 h-2 bg-white rounded-sm" />}
                 </div>
                 <span className="text-sm font-medium">
                   {selectAll ? 'Deseleccionar' : 'Seleccionar'} todos
@@ -215,7 +217,7 @@ const GrupoContactosDetallePage: React.FC = () => {
               {selectedContactos.length > 0 && (
                 <button
                   onClick={handleEliminarContactos}
-                  className="flex items-center gap-2 px-3 py-1.5 bg-[#FB7185]/10 text-[#FB7185] rounded-lg hover:bg-[#FB7185]/20 transition-colors border border-[#FB7185]/20"
+                  className="flex items-center gap-2 px-3 py-1.5 bg-danger/10 text-danger rounded-lg hover:bg-danger/20 transition-colors border border-danger/20"
                 >
                   <Trash2 className="w-4 h-4" />
                   <span className="text-sm font-medium">
@@ -227,7 +229,7 @@ const GrupoContactosDetallePage: React.FC = () => {
 
             <button
               onClick={() => setShowAgregarModal(true)}
-              className="flex items-center justify-center gap-2 px-4 py-2 bg-[#01D69D] text-white rounded-lg hover:bg-[#00c38a] transition-colors shadow-sm w-full md:w-auto"
+              className="flex items-center justify-center gap-2 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-hover transition-colors shadow-sm w-full md:w-auto"
             >
               <Plus className="w-4 h-4" />
               <span className="font-medium">Agregar Contactos</span>
@@ -239,77 +241,77 @@ const GrupoContactosDetallePage: React.FC = () => {
         <div className="overflow-x-auto">
           {loading ? (
             <div className="flex flex-col items-center justify-center py-12">
-              <div className="w-10 h-10 border-3 border-[#01D69D] border-t-transparent rounded-full animate-spin mb-3"></div>
-              <p className="text-[#6B7280]">Cargando contactos...</p>
+              <div className="w-10 h-10 border-3 border-primary border-t-transparent rounded-full animate-spin mb-3"></div>
+              <p className="text-text-secondary">Cargando contactos...</p>
             </div>
           ) : contactos.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-16 text-center px-4">
-              <div className="w-20 h-20 bg-[#F3F4F6] rounded-full flex items-center justify-center mb-4">
-                <Users className="w-10 h-10 text-[#9CA3AF]" />
+              <div className="w-20 h-20 bg-border-light rounded-full flex items-center justify-center mb-4">
+                <Users className="w-10 h-10 text-text-muted" />
               </div>
-              <h3 className="text-lg font-semibold text-[#1F2933] mb-2">Lista vacía</h3>
-              <p className="text-[#6B7280] max-w-sm mb-6">
+              <h3 className="text-lg font-semibold text-text mb-2">Lista vacía</h3>
+              <p className="text-text-secondary max-w-sm mb-6">
                 Esta lista no tiene contactos. Agrega algunos para comenzar.
               </p>
               <button
                 onClick={() => setShowAgregarModal(true)}
-                className="flex items-center gap-2 px-4 py-2 bg-[#01D69D] text-white rounded-lg hover:bg-[#00c38a] transition-colors"
+                className="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-hover transition-colors"
               >
                 <Plus className="w-4 h-4" />
                 Agregar Contactos
               </button>
             </div>
           ) : (
-            <table className="min-w-full divide-y divide-[#F3F4F6]">
+            <table className="min-w-full divide-y divide-border">
               <thead>
-                <tr className="bg-[#F9FAFB]">
+                <tr className="bg-border-light">
                   <th className="px-3 py-2.5 text-left">
                     <div className="flex items-center">
                       <input
                         type="checkbox"
                         checked={selectAll}
                         onChange={toggleSelectAll}
-                        className="w-4 h-4 rounded border-[#D1D5DB] text-[#01D69D] focus:ring-[#01D69D]"
+                        className="w-4 h-4 rounded border-border text-primary focus:ring-primary-light"
                       />
                     </div>
                   </th>
-                  <th className="px-3 py-2.5 text-left text-xs font-medium text-[#6B7280] uppercase tracking-wider">
+                  <th className="px-3 py-2.5 text-left text-xs font-medium text-text-secondary uppercase tracking-wider">
                     Contacto
                   </th>
-                  <th className="px-3 py-2.5 text-left text-xs font-medium text-[#6B7280] uppercase tracking-wider">
+                  <th className="px-3 py-2.5 text-left text-xs font-medium text-text-secondary uppercase tracking-wider">
                     Información
                   </th>
-                  <th className="px-3 py-2.5 text-left text-xs font-medium text-[#6B7280] uppercase tracking-wider">
+                  <th className="px-3 py-2.5 text-left text-xs font-medium text-text-secondary uppercase tracking-wider">
                     Estado
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#F3F4F6] bg-white">
+              <tbody className="divide-y divide-border bg-surface">
                 {contactos.map((contacto) => (
                   <tr
                     key={contacto.id}
-                    className="hover:bg-[#F9FAFB] transition-colors"
+                    className="hover:bg-border-light transition-colors"
                   >
                     <td className="px-3 py-2.5 whitespace-nowrap">
                       <input
                         type="checkbox"
                         checked={selectedContactos.includes(contacto.id)}
                         onChange={() => toggleContactoSelection(contacto.id)}
-                        className="w-4 h-4 rounded border-[#D1D5DB] text-[#01D69D] focus:ring-[#01D69D]"
+                        className="w-4 h-4 rounded border-border text-primary focus:ring-primary-light"
                       />
                     </td>
 
                     <td className="px-3 py-2.5">
                       <div className="flex items-center gap-2">
-                        <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#01D69D] to-[#00c38a] flex items-center justify-center text-white text-sm font-semibold">
+                        <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center text-white text-sm font-semibold">
                           {contacto.nombre?.charAt(0).toUpperCase() || 'C'}
                           {contacto.apellido?.charAt(0).toUpperCase() || '?'}
                         </div>
                         <div>
-                          <div className="font-medium text-[#1F2933] text-sm">
+                          <div className="font-medium text-text text-sm">
                             {contacto.nombre || 'Sin nombre'} {contacto.apellido || ''}
                           </div>
-                          <div className="flex items-center gap-1.5 text-[#6B7280] text-xs mt-0.5">
+                          <div className="flex items-center gap-1.5 text-text-secondary text-xs mt-0.5">
                             <User className="w-3 h-3" />
                             <span>ID: {contacto.id}</span>
                           </div>
@@ -320,19 +322,19 @@ const GrupoContactosDetallePage: React.FC = () => {
                     <td className="px-3 py-2.5">
                       <div className="space-y-1">
                         <div className="flex items-center gap-1.5 text-sm">
-                          <Mail className="w-3.5 h-3.5 text-[#9CA3AF]" />
-                          <span className="text-[#1F2933]">{contacto.correo || 'Sin correo'}</span>
+                          <Mail className="w-3.5 h-3.5 text-text-muted" />
+                          <span className="text-text">{contacto.correo || 'Sin correo'}</span>
                         </div>
                         {contacto.telefono && (
                           <div className="flex items-center gap-1.5 text-sm">
-                            <Phone className="w-3.5 h-3.5 text-[#9CA3AF]" />
-                            <span className="text-[#1F2933]">{contacto.telefono}</span>
+                            <Phone className="w-3.5 h-3.5 text-text-muted" />
+                            <span className="text-text">{contacto.telefono}</span>
                           </div>
                         )}
                         {(contacto.pais || contacto.ciudad) && (
                           <div className="flex items-center gap-1.5 text-sm">
-                            <MapPin className="w-3.5 h-3.5 text-[#9CA3AF]" />
-                            <span className="text-[#6B7280]">
+                            <MapPin className="w-3.5 h-3.5 text-text-muted" />
+                            <span className="text-text-secondary">
                               {[contacto.pais, contacto.ciudad].filter(Boolean).join(', ')}
                             </span>
                           </div>
@@ -354,26 +356,26 @@ const GrupoContactosDetallePage: React.FC = () => {
 
         {/* Footer con estadísticas */}
         {contactos.length > 0 && (
-          <div className="px-4 py-2.5 border-t border-[#F3F4F6] bg-[#F9FAFB]">
+          <div className="px-4 py-2.5 border-t border-border bg-border-light">
             <div className="flex items-center justify-between">
-              <div className="text-sm text-[#6B7280]">
-                Mostrando <span className="font-medium text-[#1F2933]">{contactos.length}</span> contactos
+              <div className="text-sm text-text-secondary">
+                Mostrando <span className="font-medium text-text">{contactos.length}</span> contactos
                 {selectedContactos.length > 0 && (
                   <span className="ml-3">
-                    · <span className="font-medium text-[#01D69D]">{selectedContactos.length}</span> seleccionados
+                    · <span className="font-medium text-primary">{selectedContactos.length}</span> seleccionados
                   </span>
                 )}
               </div>
               <div className="flex items-center gap-3">
                 <div className="flex items-center gap-2">
-                  <div className="w-2 h-2 rounded-full bg-[#01D69D]"></div>
-                  <span className="text-xs text-[#6B7280]">
+                  <div className="w-2 h-2 rounded-full bg-success"></div>
+                  <span className="text-xs text-text-secondary">
                     Activos: {contactos.filter(c => c.estado?.toLowerCase() === 'activo').length}
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <div className="w-2 h-2 rounded-full bg-[#FDBA74]"></div>
-                  <span className="text-xs text-[#6B7280]">
+                  <div className="w-2 h-2 rounded-full bg-warning"></div>
+                  <span className="text-xs text-text-secondary">
                     Inactivos: {contactos.filter(c => c.estado?.toLowerCase() === 'inactivo').length}
                   </span>
                 </div>

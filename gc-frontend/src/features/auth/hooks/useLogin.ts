@@ -1,74 +1,59 @@
-import { useState, useCallback } from 'react';
-import type { LoginFormData } from '../types/auth.types';
-import { useAuth } from '@/app/providers/AuthProvider';
+import { useState, useCallback } from "react";
+import type { LoginFormData } from "../types/auth.types";
+import { useLoginMutation } from "./useAuthQueries";
 
 export const useLogin = () => {
-  const { login: authLogin } = useAuth();
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState('');
+  const loginMutation = useLoginMutation();
   const [showPassword, setShowPassword] = useState(false);
   const [formData, setFormData] = useState<LoginFormData>({
-    email: '',
-    password: '',
+    email: "",
+    password: "",
     rememberMe: false,
   });
 
   const handleChange = useCallback((e: React.ChangeEvent<HTMLInputElement>): void => {
     const { name, value, type, checked } = e.target;
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
-      [name]: type === 'checkbox' ? checked : value,
+      [name]: type === "checkbox" ? checked : value,
     }));
-    if (error) setError('');
-  }, [error]);
-
-  const toggleShowPassword = useCallback(() => {
-    setShowPassword(prev => !prev);
   }, []);
 
-  const handleSubmit = useCallback(async (e: React.FormEvent<HTMLFormElement>): Promise<void> => {
-    e.preventDefault();
-    setIsLoading(true);
-    setError('');
+  const toggleShowPassword = useCallback(() => {
+    setShowPassword((prev) => !prev);
+  }, []);
 
-    try {
-      if (!formData.email.trim() || !formData.password.trim()) {
-        setError('Por favor, completa todos los campos');
-        return;
-      }
+  const handleSubmit = useCallback(
+    (e: React.FormEvent<HTMLFormElement>): void => {
+      e.preventDefault();
+      if (!formData.email.trim() || !formData.password.trim()) return;
 
-      await authLogin(formData.email.trim(), formData.password, formData.rememberMe);
-    } catch (err: any) {
-      setError(err?.message || 'Ocurrió un error inesperado');
-    } finally {
-      setIsLoading(false);
-    }
-  }, [formData, authLogin]);
+      loginMutation.mutate({
+        email: formData.email.trim(),
+        password: formData.password,
+        rememberMe: formData.rememberMe,
+      });
+    },
+    [formData, loginMutation],
+  );
 
   const resetForm = useCallback(() => {
-    setFormData({
-      email: '',
-      password: '',
-      rememberMe: false,
-    });
-    setError('');
+    setFormData({ email: "", password: "", rememberMe: false });
     setShowPassword(false);
   }, []);
 
+  const error = loginMutation.isError
+    ? (loginMutation.error as any)?.response?.data?.mensaje || "Ocurrió un error al iniciar sesión"
+    : "";
+
   return {
-    // States
-    isLoading,
+    isLoading: loginMutation.isPending,
     error,
     showPassword,
     formData,
-    
-    // Handlers
     handleChange,
     handleSubmit,
     toggleShowPassword,
     resetForm,
-    
-    // Setters
-    setError,
   };
 };

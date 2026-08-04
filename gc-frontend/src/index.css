@@ -2,3 +2,128 @@
 /* @tailwind base;
 @tailwind components;
 @tailwind utilities; */
+
+@theme {
+  /* ========= Brand ========= */
+  --color-primary: #FF6B1A;
+  --color-primary-hover: #E65A00;
+  --color-primary-light: #FFF1E8;
+
+  /* ========= Background ========= */
+  --color-background: #F6F8FC;
+  --color-surface: #FFFFFF;
+  --color-card: #FFFFFF;
+
+  /* ========= Borders ========= */
+  --color-border: #E5E7EB;
+  --color-border-light: #EEF2F7;
+
+  /* ========= Text ========= */
+  --color-text: #1B2A41;
+  --color-text-secondary: #6B7280;
+  --color-text-muted: #9CA3AF;
+  --color-text-white: #FFFFFF;
+
+  /* ========= Status ========= */
+  --color-success: #10B981;
+  --color-warning: #F59E0B;
+  --color-danger: #EF4444;
+  --color-info: #2563EB;
+  --color-purple: #8B5CF6;
+
+  /* ========= Inputs ========= */
+  --color-input-border: #D9E0EA;
+  --color-input-focus: #FF6B1A;
+  --color-input-bg: #FFFFFF;
+
+  /* ========= Shadows ========= */
+  /* --shadow-sm: 0 2px 8px rgba(15, 30, 58, 0.05);
+  --shadow-md: 0 8px 24px rgba(15, 30, 58, 0.08);
+  --shadow-lg: 0 15px 40px rgba(15, 30, 58, 0.12); */
+
+  /* ========= Radius ========= */
+  /* --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 24px; */
+
+  /* ========= Gradients ========= */
+  --gradient-primary: linear-gradient(
+    135deg,
+    #FF8A26 0%,
+    #FF6B1A 50%,
+    #E65A00 100%
+  );
+
+  --gradient-sidebar: linear-gradient(
+    180deg,
+    #0F1E3A 0%,
+    #162A52 100%
+  );
+}
+
+/* También mantén tus variables CSS para compatibilidad */
+:root {
+  --color-primary: #FF6B1A;
+  --color-primary-hover: #E65A00;
+  --color-primary-light: #FFF1E8;
+  --color-background: #F6F8FC;
+  --color-surface: #FFFFFF;
+  --color-card: #FFFFFF;
+  --color-border: #E5E7EB;
+  --color-border-light: #EEF2F7;
+  --color-text: #1B2A41;
+  --color-text-secondary: #6B7280;
+  --color-text-muted: #9CA3AF;
+  --color-text-white: #FFFFFF;
+  --color-success: #10B981;
+  --color-warning: #F59E0B;
+  --color-danger: #EF4444;
+  --color-info: #2563EB;
+  --color-purple: #8B5CF6;
+  --color-input-border: #D9E0EA;
+  --color-input-focus: #FF6B1A;
+  --color-input-bg: #FFFFFF;
+  --gradient-primary: linear-gradient(135deg, #FF8A26 0%, #FF6B1A 50%, #E65A00 100%);
+  --gradient-sidebar: linear-gradient(180deg, #0F1E3A 0%, #162A52 100%);
+}
+
+* {
+  font-family: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+
+/* ========================================
+   SCROLLBAR PERSONALIZADO
+   ======================================== */
+.scrollbar-thin {
+  scrollbar-width: thin;
+}
+
+.scrollbar-thin::-webkit-scrollbar {
+  width: 4px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 9999px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+/* ========================================
+   UTILIDADES
+   ======================================== */
+.text-balance {
+  text-wrap: balance;
+}
+
+.text-pretty {
+  text-wrap: pretty;
+}

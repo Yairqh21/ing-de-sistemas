@@ -42,17 +42,17 @@ const ModalImportarContactos: React.FC<ModalImportarContactosProps> = ({
 
   const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
-    e.currentTarget.classList.add('border-[#01D69D]', 'bg-green-50');
+    e.currentTarget.classList.add('border-primary', 'bg-primary-light');
   };
 
   const handleDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
-    e.currentTarget.classList.remove('border-[#01D69D]', 'bg-green-50');
+    e.currentTarget.classList.remove('border-primary', 'bg-primary-light');
   };
 
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
-    e.currentTarget.classList.remove('border-[#01D69D]', 'bg-green-50');
+    e.currentTarget.classList.remove('border-primary', 'bg-primary-light');
 
     if (e.dataTransfer.files && e.dataTransfer.files[0]) {
       const droppedFile = e.dataTransfer.files[0];
@@ -67,27 +67,27 @@ const ModalImportarContactos: React.FC<ModalImportarContactosProps> = ({
       className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50"
       onClick={handleBackdropClick}
     >
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-md max-h-[90vh] overflow-y-auto">
+      <div className="bg-surface rounded-2xl shadow-lg w-full max-w-md max-h-[90vh] overflow-y-auto">
         {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-gray-200">
+        <div className="flex items-center justify-between p-6 border-b border-border">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-[#01D69D] flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
               <Upload className="w-4 h-4 text-white" />
             </div>
             <div>
-              <h2 className="text-lg font-semibold text-gray-900">
+              <h2 className="text-lg font-semibold text-text">
                 Importar Contactos
               </h2>
-              <p className="text-sm text-gray-600">
+              <p className="text-sm text-text-secondary">
                 Agrega contactos desde un archivo CSV o Excel
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+            className="p-2 text-text-secondary hover:bg-border-light rounded-lg transition-colors"
           >
-            <X className="w-5 h-5 text-gray-500" />
+            <X className="w-5 h-5" />
           </button>
         </div>
 
@@ -95,17 +95,16 @@ const ModalImportarContactos: React.FC<ModalImportarContactosProps> = ({
         <form onSubmit={handleSubmit} className="p-6 space-y-6">
           {/* Selección de Lista */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-sm font-medium text-text-secondary mb-2">
               Seleccionar Lista *
             </label>
             <select
               required
               value={listaId}
               onChange={(e) => setListaId(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg 
-                       text-gray-900 bg-white
-                       focus:outline-none focus:ring-2 focus:ring-[#01D69D] 
-                       focus:border-transparent transition-all"
+              className="w-full px-3 py-2 border border-input-border bg-input-bg text-text rounded-lg 
+                       focus:outline-none focus:ring-2 focus:ring-primary-light 
+                       focus:border-input-focus transition-all duration-200"
             >
               <option value="">Selecciona una lista</option>
               {listas.map(lista => (
@@ -118,7 +117,7 @@ const ModalImportarContactos: React.FC<ModalImportarContactosProps> = ({
 
           {/* Subida de Archivo */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-sm font-medium text-text-secondary mb-2">
               Archivo de Contactos *
             </label>
 
@@ -127,9 +126,9 @@ const ModalImportarContactos: React.FC<ModalImportarContactosProps> = ({
               onDragOver={handleDragOver}
               onDragLeave={handleDragLeave}
               onDrop={handleDrop}
-              className={`border-2 border-dashed border-gray-300 rounded-lg p-6 text-center transition-all
-                        hover:border-[#01D69D] hover:bg-green-50 cursor-pointer
-                        ${file ? 'border-[#01D69D] bg-green-50' : ''}`}
+              className={`border-2 border-dashed border-border rounded-lg p-6 text-center transition-all
+                        hover:border-primary hover:bg-primary-light cursor-pointer
+                        ${file ? 'border-primary bg-primary-light' : ''}`}
               onClick={() => document.getElementById('file-input')?.click()}
             >
               <input
@@ -143,29 +142,29 @@ const ModalImportarContactos: React.FC<ModalImportarContactosProps> = ({
 
               {file ? (
                 <div className="space-y-2">
-                  <FileText className="w-8 h-8 text-[#01D69D] mx-auto" />
+                  <FileText className="w-8 h-8 text-primary mx-auto" />
                   <div>
-                    <p className="text-sm font-medium text-gray-900">{file.name}</p>
-                    <p className="text-xs text-gray-500">
+                    <p className="text-sm font-medium text-text">{file.name}</p>
+                    <p className="text-xs text-text-secondary">
                       {(file.size / 1024 / 1024).toFixed(2)} MB
                     </p>
                   </div>
-                  <p className="text-xs text-gray-500">
+                  <p className="text-xs text-text-secondary">
                     Haz clic para cambiar el archivo
                   </p>
                 </div>
               ) : (
                 <div className="space-y-3">
-                  <Upload className="w-8 h-8 text-gray-400 mx-auto" />
+                  <Upload className="w-8 h-8 text-text-muted mx-auto" />
                   <div>
-                    <p className="text-sm font-medium text-gray-900">
+                    <p className="text-sm font-medium text-text">
                       Arrastra tu archivo aquí
                     </p>
-                    <p className="text-xs text-gray-500 mt-1">
+                    <p className="text-xs text-text-secondary mt-1">
                       o haz clic para seleccionar
                     </p>
                   </div>
-                  <p className="text-xs text-gray-400">
+                  <p className="text-xs text-text-muted">
                     CSV, Excel (.xlsx, .xls) hasta 10MB
                   </p>
                 </div>
@@ -174,23 +173,22 @@ const ModalImportarContactos: React.FC<ModalImportarContactosProps> = ({
           </div>
 
           {/* Información de Formato */}
-          <div className="bg-blue-50 rounded-lg p-4 border border-blue-200">
+          <div className="bg-info/10 rounded-lg p-4 border border-info/20">
             <div className="flex items-start gap-3">
-              <div className="w-5 h-5 bg-blue-100 rounded-full flex items-center justify-center shrink-0 mt-0.5">
-                <Download className="w-3 h-3 text-blue-600" />
+              <div className="w-5 h-5 bg-info/20 rounded-full flex items-center justify-center shrink-0 mt-0.5">
+                <Download className="w-3 h-3 text-info" />
               </div>
               <div>
-                <p className="text-sm font-medium text-gray-900 mb-1">
+                <p className="text-sm font-medium text-text mb-1">
                   Formato requerido
                 </p>
-                <p className="text-xs text-gray-600 mb-2">
-                  Tu archivo debe incluir las columnas: <strong>email</strong>, <strong>nombre</strong>, <strong>apellido</strong>
+                <p className="text-xs text-text-secondary mb-2">
+                  Tu archivo debe incluir las columnas: <strong className="text-text">email</strong>, <strong className="text-text">nombre</strong>, <strong className="text-text">apellido</strong>
                 </p>
                 <button
                   type="button"
-                  className="text-xs text-[#01D69D] hover:text-[#00c38a] font-medium"
+                  className="text-xs text-primary hover:text-primary-hover font-medium transition-colors"
                   onClick={() => {
-                    // Aquí podrías generar un CSV de ejemplo
                     const csvContent = "email,nombre,apellido,telefono,pais,ciudad\njuan@ejemplo.com,Juan,Pérez,+1234567890,México,Ciudad de México\nmaria@ejemplo.com,Maria,García,+0987654321,España,Madrid";
                     const blob = new Blob([csvContent], { type: 'text/csv' });
                     const url = URL.createObjectURL(blob);
@@ -213,17 +211,17 @@ const ModalImportarContactos: React.FC<ModalImportarContactosProps> = ({
               type="button"
               onClick={onClose}
               disabled={loading}
-              className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg 
-                       hover:bg-gray-50 disabled:opacity-50 transition-colors font-medium"
+              className="flex-1 px-4 py-2 border border-border text-text-secondary rounded-lg 
+                       hover:bg-border-light hover:text-text transition-all duration-200 disabled:opacity-50 font-medium"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={!file || !listaId || loading}
-              className="flex-1 px-4 py-2 bg-[#01D69D] text-white rounded-lg 
-                       hover:bg-[#00c38a] disabled:opacity-50 disabled:cursor-not-allowed 
-                       transition-colors font-medium flex items-center justify-center gap-2"
+              className="flex-1 px-4 py-2 bg-primary text-white rounded-lg 
+                       hover:bg-primary-hover hover:shadow-md disabled:opacity-50 disabled:cursor-not-allowed 
+                       transition-all duration-200 font-medium flex items-center justify-center gap-2"
             >
               {loading ? (
                 <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />

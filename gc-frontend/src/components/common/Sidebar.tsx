@@ -1,4 +1,4 @@
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import {
   LayoutDashboard,
   Users,
@@ -8,25 +8,26 @@ import {
   ChevronLeft,
   ChevronRight,
   LayoutTemplate,
-  X,
 } from "lucide-react";
-import { useState, useEffect, useMemo, useCallback } from "react";
-import { useAuth } from "@/app/providers/AuthProvider";
-import LogoEscritorio from "@/assets/logoperu.png";
+import { useMemo, useCallback } from "react";
+import LogoEscritorio from "@/assets/image.png";
 import LogoMovil from "@/assets/image.png";
+import { useCurrentUser } from "@/features/auth/store/authStore";
+import { useLogoutMutation } from "@/features/auth/hooks/useAuthQueries";
+import { useSidebarStore } from "@/store/useSidebarStore";
 
-interface SidebarProps {
-  isMobileOpen: boolean;
-  closeSidebar: () => void;
-}
-
-const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen, closeSidebar }) => {
+const Sidebar: React.FC = () => {
   const location = useLocation();
-  const [isCollapsed, setIsCollapsed] = useState(false);
-  const navigate = useNavigate();
-  const { user, logout } = useAuth();
+  const user = useCurrentUser();
+  const logoutMutation = useLogoutMutation();
 
-  // Memoizar menuItems
+  const isMobileOpen = useSidebarStore((s) => s.isMobileOpen);
+  const closeMobile = useSidebarStore((s) => s.closeMobile);
+  const isCollapsed = useSidebarStore((s) => s.isCollapsed);
+  const toggleCollapse = useSidebarStore((s) => s.toggleCollapse);
+
+  const showCollapsedUI = isCollapsed && !isMobileOpen;
+
   const menuItems = useMemo(
     () => [
       {
@@ -48,7 +49,6 @@ const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen, closeSidebar }) => {
     [],
   );
 
-  // Memoizar cálculo de iniciales
   const userInitials = useMemo(() => {
     if (!user?.name) return "U";
     const names = user.name.trim().split(" ");
@@ -59,25 +59,6 @@ const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen, closeSidebar }) => {
     ).toUpperCase();
   }, [user?.name]);
 
-  // Cerrar sidebar en móvil cuando cambia la ruta
-  // useEffect(() => {
-  //     if (isMobileOpen) {
-  //         closeSidebar();
-  //     }
-  // }, [location.pathname, isMobileOpen, closeSidebar]);
-
-  // Prevenir scroll del body cuando sidebar está abierto
-  useEffect(() => {
-    if (isMobileOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "auto";
-    }
-
-    return () => {
-      document.body.style.overflow = "auto";
-    };
-  }, [isMobileOpen]);
 
   const isActive = useCallback(
     (path: string) => {
@@ -93,25 +74,21 @@ const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen, closeSidebar }) => {
     [location.pathname],
   );
 
-  const handleLogout = useCallback(async () => {
-    try {
-      await logout();
-      navigate("/auth/login");
-    } catch (error) {
-      console.error("Error al cerrar sesión:", error);
-    }
-  }, [logout, navigate]);
+  const handleLogout = useCallback(() => {
+    logoutMutation.mutate();
+  }, [logoutMutation]);
 
-  const sidebarClasses = `
-        fixed lg:static inset-y-0 left-0 z-50
-        bg-white text-gray-800 shadow-lg border-r border-gray-100
-        transition-all duration-200 ease-out h-full
-        will-change-transform
-        ${isCollapsed ? "lg:w-20" : "w-64"}
-        ${isMobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}
-    `;
+    const sidebarClasses = `
+    fixed lg:static inset-y-0 left-0 z-50
+    h-screen lg:h-screen
+    w-[280px] ${showCollapsedUI ? "lg:w-[72px]" : "lg:w-[280px]"}
+    bg-[#0F1E3A] text-white
+    flex-shrink-0
+    transition-[width,transform] duration-300 ease-in-out
+    will-change-transform
+    ${isMobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}
+  `;
 
-  // Componente de ítem del menú para mejor performance
   const MenuItem = ({ item }: { item: (typeof menuItems)[0] }) => {
     const IconComponent = item.icon;
     const active = isActive(item.path);
@@ -120,30 +97,63 @@ const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen, closeSidebar }) => {
       <li>
         <Link
           to={`/admin/${item.path}`}
-          onClick={() => window.innerWidth < 1024 && closeSidebar()}
+          onClick={() => window.innerWidth < 1024 && closeMobile()}
           className={`
-                        flex items-center rounded-xl transition-all duration-200 group
-                        ${isCollapsed ? "justify-center px-3 py-3" : "px-4 py-3"}
-                        ${
-                          active
-                            ? "bg-[#01D69D] text-white shadow-md"
-                            : "text-gray-600 hover:bg-gray-50 hover:text-gray-900 border border-transparent hover:border-gray-200"
-                        }
-                    `}
-          title={isCollapsed ? item.label : ""}
+            relative flex items-center rounded-xl transition-all duration-200 group
+            ${showCollapsedUI ? "justify-center px-0 py-2.5" : "px-2.5 py-2.5"}
+            ${
+              active
+                ? "bg-gradient-to-r from-[#FF6B1A]/[0.14] via-[#FF6B1A]/[0.06] to-transparent text-white"
+                : "text-white/65 hover:text-white hover:bg-white/[0.06]"
+            }
+          `}
+          title={showCollapsedUI ? item.label : ""}
         >
           <div
             className={`
-                        transition-colors flex-shrink-0
-                        ${isCollapsed ? "w-0 mr-0" : "w-1 h-6 mr-4"}
-                        ${active ? "bg-white" : "bg-gray-300"}
-                    `}
-          />
-          <IconComponent
-            className={`w-5 h-5 flex-shrink-0 ${isCollapsed ? "" : "mr-3"}`}
-          />
-          {!isCollapsed && (
-            <span className="font-medium truncate">{item.label}</span>
+              flex items-center justify-center flex-shrink-0 rounded-lg
+              w-9 h-9 transition-all duration-300
+              ${showCollapsedUI ? "" : "mr-3"}
+              ${
+                active
+                  ? "bg-gradient-to-br from-[#FF8A26] to-[#E65A00] shadow-[0_3px_10px_-1px_rgba(255,107,26,0.55)]"
+                  : "bg-transparent group-hover:bg-white/[0.06]"
+              }
+            `}
+          >
+            <IconComponent
+              className={`
+                w-[18px] h-[18px] transition-all duration-300
+                ${active ? "text-white scale-105" : "text-white/55 group-hover:text-white"}
+              `}
+              strokeWidth={2}
+            />
+          </div>
+
+          {!showCollapsedUI && (
+            <span
+              className={`
+                flex-1 text-[14.5px] tracking-wide truncate transition-all duration-200
+                ${active ? "font-semibold text-white" : "font-medium text-white/80"}
+              `}
+            >
+              {item.label}
+            </span>
+          )}
+
+          {!showCollapsedUI && (
+            <span
+              className={`
+                w-1.5 h-1.5 rounded-full bg-[#FF6B1A] transition-all duration-300 flex-shrink-0
+                ${active ? "opacity-100 scale-100" : "opacity-0 scale-0"}
+              `}
+            />
+          )}
+
+          {showCollapsedUI && (
+            <div className="absolute left-full ml-3 px-2.5 py-1.5 bg-[#0F1E3A] text-white text-[13px] font-medium rounded-md border border-white/10 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-opacity duration-150 whitespace-nowrap z-50 pointer-events-none">
+              {item.label}
+            </div>
           )}
         </Link>
       </li>
@@ -152,77 +162,85 @@ const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen, closeSidebar }) => {
 
   return (
     <>
-      {/* Mobile overlay optimizado */}
+      {/* Overlay mobile */}
       {isMobileOpen && (
         <div
-          onClick={closeSidebar}
-          className="lg:hidden fixed inset-0 bg-black/50 z-40 transition-opacity duration-200"
+          onClick={closeMobile}
+          onTouchMove={(e) => e.preventDefault()}
+          className="lg:hidden fixed inset-0 bg-black/60 z-[45] transition-opacity duration-300"
         />
       )}
 
-      {/* Sidebar optimizado */}
+      {/* Sidebar */}
       <div className={sidebarClasses.trim()}>
         <div className="flex flex-col h-full">
-          <div className="relative flex lg:hidden items-center justify-between px-3 py-3 border-b border-gray-200 bg-white">
-            <div className="absolute left-1/2 -translate-x-1/2">
-              <img
-                src={LogoEscritorio}
-                alt="Logo"
-                className="h-12 w-auto sm:h-9"
-              />
+          {/* Header con logo */}
+          <div className="relative flex-shrink-0">
+            <div
+              className={`
+                flex items-center justify-center
+                ${showCollapsedUI ? "py-5" : "py-6"}
+                border-b border-white/[0.06]
+              `}
+            >
+              {showCollapsedUI ? (
+                <div className="relative">
+                  <div className="absolute inset-0 bg-[#FF6B1A]/25 blur-lg rounded-full" />
+                  <img
+                    src={LogoMovil}
+                    alt="Logo"
+                    className="relative w-10 h-10 object-contain"
+                  />
+                </div>
+              ) : (
+                <div className="flex items-center gap-3 px-2">
+                  <div className="relative flex-shrink-0">
+                    <div className="absolute inset-0 bg-[#FF6B1A]/25 blur-lg rounded-full" />
+                    <img
+                      src={LogoEscritorio}
+                      alt="Logo"
+                      className="relative h-12 w-12 lg:h-14 lg:w-14 object-contain"
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <h1 className="text-[17px] font-bold text-white tracking-tight leading-tight truncate">
+                      ING Sistemas
+                    </h1>
+                    <p className="text-[10px] text-white/35 tracking-widest uppercase">
+                      Dashboard
+                    </p>
+                  </div>
+                </div>
+              )}
             </div>
 
-            {/* Espaciador izquierdo (opcional) */}
-            <div className="w-8" />
-
-            {/* Botón cerrar */}
+            {/* Botón colapsar/expandir */}
             <button
-              onClick={closeSidebar}
-              aria-label="Cerrar menú"
-              className="p-2 rounded-lg active:bg-gray-200 transition-colors"
+              onClick={toggleCollapse}
+              className="hidden lg:flex absolute -right-3 top-1/2 -translate-y-1/2 items-center justify-center w-6 h-6 bg-[#0F1E3A] border border-white/15 rounded-full hover:border-[#FF6B1A]/60 hover:bg-[#162A52] transition-colors duration-200 z-10 group"
+              title={isCollapsed ? "Expandir menú" : "Colapsar menú"}
             >
-              <X className="w-6 h-6 text-gray-700" />
+              {isCollapsed ? (
+                <ChevronRight className="w-3.5 h-3.5 text-white/60 group-hover:text-[#FF6B1A] transition-colors" />
+              ) : (
+                <ChevronLeft className="w-3.5 h-3.5 text-white/60 group-hover:text-[#FF6B1A] transition-colors" />
+              )}
             </button>
           </div>
 
-          {/* Logo para desktop */}
-          <div
-            className={`hidden lg:flex items-center justify-center mb-8 pt-6 transition-all duration-300 ${
-              isCollapsed ? "px-2" : "px-6"
-            }`}
-          >
-            {isCollapsed ? (
-              // Logo LP (sidebar colapsado)
-              <img
-                src={LogoMovil}
-                alt="Logo"
-                className="w-8 h-8 object-contain"
-              />
-            ) : (
-              // Logo Escritorio (sidebar expandido)
-              <img
-                src={LogoEscritorio}
-                alt="Logo"
-                className="h-15 w-auto object-contain"
-              />
-            )}
-          </div>
+          {/* Menú de navegación */}
+          <nav className="flex-1 overflow-y-auto overflow-x-hidden px-3 py-5 scrollbar-thin">
+            <div className="mb-3 px-2.5">
+              <p
+                className={`
+                  text-[10px] font-semibold tracking-widest uppercase text-white/25
+                  ${showCollapsedUI ? "text-center" : ""}
+                `}
+              >
+                {showCollapsedUI ? "—" : "Menú Principal"}
+              </p>
+            </div>
 
-          {/* Collapse button para desktop */}
-          <button
-            onClick={() => setIsCollapsed(!isCollapsed)}
-            className="hidden lg:flex absolute -right-3 top-20 bg-white border border-gray-200 rounded-full p-1 shadow-md hover:shadow-lg transition-all z-10 hover:border-[#01D69D] hover:text-[#01D69D]"
-            title={isCollapsed ? "Expandir menú" : "Colapsar menú"}
-          >
-            {isCollapsed ? (
-              <ChevronRight className="w-4 h-4" />
-            ) : (
-              <ChevronLeft className="w-4 h-4" />
-            )}
-          </button>
-
-          {/* Navigation optimizada */}
-          <nav className="flex-1 px-3 py-4 lg:py-0">
             <ul className="space-y-1">
               {menuItems.map((item) => (
                 <MenuItem key={item.id} item={item} />
@@ -230,52 +248,61 @@ const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen, closeSidebar }) => {
             </ul>
           </nav>
 
-          {/* User Profile */}
+          {/* Perfil de usuario */}
           <div
-            className={`p-3 border-t border-gray-200 ${isCollapsed ? "px-2" : "px-3"}`}
+            className={`
+              flex-shrink-0 p-3 border-t border-white/[0.06]
+              ${showCollapsedUI ? "px-2" : "px-3"}
+            `}
           >
-            <div
-              className={`flex items-center ${isCollapsed ? "justify-center" : ""} p-3 bg-gray-50 rounded-xl border border-gray-200 hover:border-[#01D69D]/30 transition-colors`}
-            >
-              {/* Avatar del usuario */}
-              <div className="w-8 h-8 bg-[#01D69D] rounded-full flex items-center justify-center text-white font-semibold text-sm flex-shrink-0">
-                {userInitials}
-              </div>
+            {showCollapsedUI ? (
+              /* Colapsado: el avatar se transforma en botón de logout al hover */
+              <button
+                onClick={handleLogout}
+                disabled={logoutMutation.isPending}
+                className="relative w-full flex items-center justify-center py-2 group disabled:opacity-40"
+                title="Cerrar sesión"
+              >
+                <div className="relative w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300 bg-[#FF6B1A] group-hover:bg-[#1B2A41] group-hover:ring-2 group-hover:ring-[#FF6B1A]/40">
+                  <span className="absolute font-semibold text-sm text-white transition-all duration-200 group-hover:opacity-0 group-hover:scale-75">
+                    {userInitials}
+                  </span>
+                  <LogOut className="absolute w-4 h-4 text-[#FF6B1A] opacity-0 scale-75 transition-all duration-200 group-hover:opacity-100 group-hover:scale-100" />
+                </div>
+              </button>
+            ) : (
+              <div className="flex items-center gap-3 p-2.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.07] transition-colors duration-200">
+                {/* Avatar */}
+                <div className="w-9 h-9 bg-[#FF6B1A] rounded-full flex items-center justify-center text-white font-semibold text-sm flex-shrink-0">
+                  {userInitials}
+                </div>
 
-              {/* Información del usuario (solo cuando no está colapsado) */}
-              {!isCollapsed && (
-                <>
-                  <div className="flex-1 min-w-0 ml-3">
-                    <p className="text-sm font-medium text-gray-900 truncate">
-                      {user?.name || "Usuario"}
-                    </p>
-                    <p className="text-xs text-gray-500 truncate">
-                      {user?.email || "usuario@email.com"}
-                    </p>
-                  </div>
+                {/* Info usuario */}
+                <div className="flex-1 min-w-0">
+                  <p className="text-[13.5px] font-semibold text-white truncate">
+                    {user?.name || "Usuario"}
+                  </p>
+                  <p className="text-[11.5px] text-white/40 truncate">
+                    {user?.email || "usuario@email.com"}
+                  </p>
+                </div>
 
-                  {/* Botón de logout */}
-                  <button
-                    onClick={handleLogout}
-                    className="text-gray-500 hover:text-red-500 transition-colors flex-shrink-0 ml-2 p-1 hover:bg-red-50 rounded-lg"
-                    title="Cerrar sesión"
-                  >
-                    <LogOut className="w-4 h-4" />
-                  </button>
-                </>
-              )}
-
-              {/* Botón de logout colapsado */}
-              {isCollapsed && (
+                {/* Botón logout */}
                 <button
                   onClick={handleLogout}
-                  className="text-gray-500 hover:text-red-500 transition-colors"
+                  disabled={logoutMutation.isPending}
+                  className="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-lg text-white/40 hover:text-[#FF6B1A] hover:bg-[#FF6B1A]/10 transition-colors duration-200 disabled:opacity-40"
                   title="Cerrar sesión"
                 >
                   <LogOut className="w-4 h-4" />
                 </button>
-              )}
-            </div>
+              </div>
+            )}
+          </div>
+
+          {/* Versión */}
+          <div className="flex-shrink-0 text-center pb-3 text-[10px] text-white/15 select-none">
+            v1.0.0
           </div>
         </div>
       </div>

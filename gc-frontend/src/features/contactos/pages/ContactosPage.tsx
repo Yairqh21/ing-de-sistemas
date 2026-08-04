@@ -141,7 +141,7 @@ const ContactosPage = () => {
         {/* Header */}
         <div className="mb-8">
           <div className="flex items-center gap-3 mb-2">
-            <div className="w-10 h-10 rounded-lg bg-[#01D69D] flex items-center justify-center">
+            <div className="w-10 h-10 rounded-lg bg-[#FF6B1A] flex items-center justify-center">
               <Users className="w-6 h-6 text-white" />
             </div>
             <h1 className="text-3xl font-bold text-gray-900">Contactos</h1>
@@ -182,7 +182,7 @@ const ContactosPage = () => {
                   placeholder="Buscar contactos..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full pl-10 pr-10 py-2.5 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#01D69D]"
+                  className="w-full pl-10 pr-10 py-2.5 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#FF6B1A] focus:border-transparent"
                 />
                 {searchTerm && (
                   <button
@@ -243,7 +243,7 @@ const ContactosPage = () => {
                   {/* Botón Nuevo Contacto */}
                   <button
                     onClick={nuevoContacto}
-                    className="w-full sm:w-auto px-5 py-2.5 bg-[#01D69D] text-white rounded-xl hover:bg-[#00c38a] flex items-center justify-center gap-2 font-medium whitespace-nowrap"
+                    className="w-full sm:w-auto px-5 py-2.5 bg-[#FF6B1A] text-white rounded-xl hover:bg-[#E65A00] flex items-center justify-center gap-2 font-medium whitespace-nowrap transition-colors duration-200"
                   >
                     <Users className="w-4 h-4" />
                     <span>Nuevo Contacto</span>

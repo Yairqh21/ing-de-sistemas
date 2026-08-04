@@ -143,18 +143,18 @@ const FormModalGrupoContacto: React.FC<FormModalGrupoContactoProps> = ({
       className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50"
       onClick={handleBackdropClick}
     >
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-md max-h-[90vh] overflow-y-auto">
+      <div className="bg-surface rounded-2xl shadow-lg w-full max-w-md max-h-[90vh] overflow-y-auto">
         {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-gray-200">
+        <div className="flex items-center justify-between p-6 border-b border-border">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-[#01D69D] flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-gradient-primary flex items-center justify-center">
               <Users className="w-4 h-4 text-white" />
             </div>
             <div>
-              <h2 className="text-lg font-semibold text-gray-900">
+              <h2 className="text-lg font-semibold text-text">
                 {title}
               </h2>
-              <p className="text-sm text-gray-600">
+              <p className="text-sm text-text-secondary">
                 {subtitle}
               </p>
             </div>
@@ -163,9 +163,9 @@ const FormModalGrupoContacto: React.FC<FormModalGrupoContactoProps> = ({
             type="button"
             onClick={onCancel}
             disabled={loading}
-            className="p-2 hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-50"
+            className="p-2 text-text-secondary hover:bg-border-light rounded-lg transition-colors disabled:opacity-50"
           >
-            <X className="w-5 h-5 text-gray-500" />
+            <X className="w-5 h-5" />
           </button>
         </div>
 
@@ -173,7 +173,7 @@ const FormModalGrupoContacto: React.FC<FormModalGrupoContactoProps> = ({
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           {/* Nombre */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label className="block text-sm font-medium text-text-secondary mb-1">
               Nombre de la Lista *
             </label>
             <input
@@ -184,19 +184,19 @@ const FormModalGrupoContacto: React.FC<FormModalGrupoContactoProps> = ({
               disabled={loading}
               placeholder="Ej: Clientes Premium 2024"
               required
-              className={`w-full px-3 py-2 border rounded-lg placeholder-gray-400 text-gray-900 bg-white
-                       focus:outline-none focus:ring-2 focus:ring-[#01D69D] focus:border-transparent 
-                       transition-all disabled:opacity-50 disabled:cursor-not-allowed
-                       ${errors.nombre ? 'border-red-300' : 'border-gray-300'}`}
+              className={`w-full px-3 py-2 border rounded-lg placeholder-text-muted text-text bg-input-bg
+                       focus:outline-none focus:ring-2 focus:ring-primary-light focus:border-input-focus 
+                       transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed
+                       ${errors.nombre ? 'border-danger' : 'border-input-border'}`}
             />
             {errors.nombre && (
-              <p className="mt-1 text-sm text-red-600">{errors.nombre}</p>
+              <p className="mt-1 text-sm text-danger">{errors.nombre}</p>
             )}
           </div>
 
           {/* Descripción */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label className="block text-sm font-medium text-text-secondary mb-1">
               Descripción
             </label>
             <textarea
@@ -206,9 +206,9 @@ const FormModalGrupoContacto: React.FC<FormModalGrupoContactoProps> = ({
               disabled={loading}
               rows={4}
               placeholder="Describe el propósito de esta lista y los tipos de contactos que incluirá..."
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg placeholder-gray-400 
-                       text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-[#01D69D] 
-                       focus:border-transparent transition-all resize-vertical disabled:opacity-50 
+              className="w-full px-3 py-2 border border-input-border rounded-lg placeholder-text-muted 
+                       text-text bg-input-bg focus:outline-none focus:ring-2 focus:ring-primary-light 
+                       focus:border-input-focus transition-all duration-200 resize-vertical disabled:opacity-50 
                        disabled:cursor-not-allowed"
             />
           </div>
@@ -216,7 +216,7 @@ const FormModalGrupoContacto: React.FC<FormModalGrupoContactoProps> = ({
           {/* Estado */}
           {editingMode && (
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="block text-sm font-medium text-text-secondary mb-1">
                 Estado
               </label>
               <select
@@ -224,9 +224,9 @@ const FormModalGrupoContacto: React.FC<FormModalGrupoContactoProps> = ({
                 value={formData.estado}
                 onChange={handleChange}
                 disabled={loading}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-gray-900 
-                         bg-white focus:outline-none focus:ring-2 focus:ring-[#01D69D] 
-                         focus:border-transparent transition-all disabled:opacity-50 
+                className="w-full px-3 py-2 border border-input-border rounded-lg text-text 
+                         bg-input-bg focus:outline-none focus:ring-2 focus:ring-primary-light 
+                         focus:border-input-focus transition-all duration-200 disabled:opacity-50 
                          disabled:cursor-not-allowed"
               >
                 <option value="activa">Activa</option>
@@ -236,16 +236,16 @@ const FormModalGrupoContacto: React.FC<FormModalGrupoContactoProps> = ({
           )}
 
           {/* info*/}
-          <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
+          <div className="bg-border-light rounded-lg p-4 border border-border">
             <div className="flex items-start gap-3">
-              <div className="w-5 h-5 bg-blue-100 rounded-full flex items-center justify-center shrink-0 mt-0.5">
-                <svg className="w-3 h-3 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <div className="w-5 h-5 bg-info/20 rounded-full flex items-center justify-center shrink-0 mt-0.5">
+                <svg className="w-3 h-3 text-info" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
               </div>
               <div>
-                <p className="text-sm font-medium text-gray-900 mb-1">¿Para qué sirven las listas?</p>
-                <p className="text-xs text-gray-600">
+                <p className="text-sm font-medium text-text mb-1">¿Para qué sirven las listas?</p>
+                <p className="text-xs text-text-secondary">
                   Las listas te permiten agrupar contactos manualmente.
                   Puedes agregar contactos individualmente o importar desde un archivo CSV/Excel.
                 </p>
@@ -255,8 +255,8 @@ const FormModalGrupoContacto: React.FC<FormModalGrupoContactoProps> = ({
 
           {/* Error general */}
           {errors.submit && (
-            <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-              <p className="text-sm text-red-600">{errors.submit}</p>
+            <div className="bg-danger/10 border border-danger/20 rounded-lg p-4">
+              <p className="text-sm text-danger">{errors.submit}</p>
             </div>
           )}
 
@@ -266,17 +266,17 @@ const FormModalGrupoContacto: React.FC<FormModalGrupoContactoProps> = ({
               type="button"
               onClick={onCancel}
               disabled={loading}
-              className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg 
-                       hover:bg-gray-50 disabled:opacity-50 transition-colors font-medium"
+              className="flex-1 px-4 py-2 border border-border text-text-secondary rounded-lg 
+                       hover:bg-border-light hover:text-text transition-all duration-200 disabled:opacity-50 font-medium"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={loading || !formData.nombre.trim()}
-              className="flex-1 px-4 py-2 bg-[#01D69D] text-white rounded-lg 
-                       hover:bg-[#00c38a] disabled:opacity-50 disabled:cursor-not-allowed 
-                       transition-colors font-medium flex items-center justify-center gap-2"
+              className="flex-1 px-4 py-2 bg-primary text-white rounded-lg 
+                       hover:bg-primary-hover hover:shadow-md disabled:opacity-50 disabled:cursor-not-allowed 
+                       transition-all duration-200 font-medium flex items-center justify-center gap-2"
             >
               {loading ? (
                 <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />

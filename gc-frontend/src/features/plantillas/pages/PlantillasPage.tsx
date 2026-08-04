@@ -52,7 +52,6 @@ const PlantillasPage: React.FC = () => {
 
         const response = await plantillasService.getAll(params);
 
-        //console.log('cksanclkasnclksa', response)
         setApiResponse(response);
         setPlantillas(response.data || []);
         setCurrentPage(response.meta?.current_page || page);
@@ -125,7 +124,6 @@ const PlantillasPage: React.FC = () => {
       title: confirmMessage,
       onConfirm: async () => {
         try {
-          console.log("datos del nuevo estado", nuevoEstado);
           await plantillasService.cambiarEstado(id, nuevoEstado);
           notify(
             "success",
@@ -186,8 +184,8 @@ const PlantillasPage: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-800">Plantillas de Email</h1>
-          <p className="text-gray-600 mt-1">
+          <h1 className="text-2xl font-bold text-text">Plantillas de Email</h1>
+          <p className="text-text-secondary mt-1">
             Gestiona las plantillas para tus campañas de email marketing
           </p>
         </div>
@@ -195,36 +193,36 @@ const PlantillasPage: React.FC = () => {
 
       {/* Estadísticas */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white rounded-xl p-4 border border-gray-200">
+        <div className="bg-surface rounded-xl p-4 border border-border">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-gray-600">Total Plantillas</p>
-              <p className="text-2xl font-bold text-gray-900">{totalPlantillas}</p>
+              <p className="text-sm text-text-secondary">Total Plantillas</p>
+              <p className="text-2xl font-bold text-text">{totalPlantillas}</p>
             </div>
-            <LayoutTemplate className="w-8 h-8 text-blue-500" />
+            <LayoutTemplate className="w-8 h-8 text-primary" />
           </div>
         </div>
 
-        <div className="bg-white rounded-xl p-4 border border-gray-200">
+        <div className="bg-surface rounded-xl p-4 border border-border">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-gray-600">Activas</p>
-              <p className="text-2xl font-bold text-gray-900">{plantillasActivas}</p>
+              <p className="text-sm text-text-secondary">Activas</p>
+              <p className="text-2xl font-bold text-text">{plantillasActivas}</p>
             </div>
-            <div className="w-8 h-8 bg-green-100 rounded-lg flex items-center justify-center">
-              <div className="w-4 h-4 bg-green-500 rounded-full"></div>
+            <div className="w-8 h-8 bg-success/20 rounded-lg flex items-center justify-center">
+              <div className="w-4 h-4 bg-success rounded-full"></div>
             </div>
           </div>
         </div>
 
-        <div className="bg-white rounded-xl p-4 border border-gray-200">
+        <div className="bg-surface rounded-xl p-4 border border-border">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-gray-600">Inactivas</p>
-              <p className="text-2xl font-bold text-gray-900">{plantillasInactivas}</p>
+              <p className="text-sm text-text-secondary">Inactivas</p>
+              <p className="text-2xl font-bold text-text">{plantillasInactivas}</p>
             </div>
-            <div className="w-8 h-8 bg-red-100 rounded-lg flex items-center justify-center">
-              <div className="w-4 h-4 bg-red-500 rounded-full"></div>
+            <div className="w-8 h-8 bg-danger/20 rounded-lg flex items-center justify-center">
+              <div className="w-4 h-4 bg-danger rounded-full"></div>
             </div>
           </div>
         </div>
@@ -235,18 +233,18 @@ const PlantillasPage: React.FC = () => {
         <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
           {/* Búsqueda */}
           <div className="relative w-full sm:w-80">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-text-muted" />
             <input
               type="text"
               placeholder="Buscar plantillas..."
               value={searchTerm}
               onChange={(e) => handleSearchChange(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#01D69D] focus:border-transparent"
+              className="w-full pl-10 pr-4 py-2 border border-input-border bg-input-bg text-text rounded-lg outline-none focus:border-input-focus focus:ring-2 focus:ring-primary-light transition-all duration-200"
             />
             {searchTerm && (
               <button
                 onClick={() => handleSearchChange("")}
-                className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                className="absolute right-3 top-1/2 transform -translate-y-1/2 text-text-muted hover:text-text-secondary transition-colors"
               >
                 ✕
               </button>
@@ -276,7 +274,7 @@ const PlantillasPage: React.FC = () => {
                 setEditandoPlantilla(null);
                 setShowForm(true);
               }}
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#01D69D] text-white rounded-lg hover:bg-[#00c38a] transition-colors font-medium whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-primary text-white rounded-lg hover:bg-primary-hover hover:shadow-md transition-all duration-200 font-medium whitespace-nowrap"
             >
               <Plus className="w-4 h-4" />
               Nueva Plantilla
@@ -286,10 +284,9 @@ const PlantillasPage: React.FC = () => {
       </div>
 
       {/* Lista de Plantillas */}
-      <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+      <div className="bg-surface rounded-xl shadow-sm border border-border overflow-hidden">
         <div className="overflow-x-auto">
           {loading ? (
-            // {loading && plantillas.length === 0 ? (
             <SkeletonTable
               columnNames={[
                 "Plantilla",
@@ -310,13 +307,13 @@ const PlantillasPage: React.FC = () => {
             />
           ) : plantillas.length === 0 ? (
             <div className="p-8 text-center">
-              <LayoutTemplate className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-gray-900 mb-2">
+              <LayoutTemplate className="w-16 h-16 text-text-muted mx-auto mb-4" />
+              <h3 className="text-lg font-medium text-text mb-2">
                 {debouncedSearchTerm || filtroEstado !== "todos"
                   ? "No se encontraron plantillas"
                   : "No hay plantillas"}
               </h3>
-              <p className="text-gray-500 max-w-sm mx-auto mb-6">
+              <p className="text-text-secondary max-w-sm mx-auto mb-6">
                 {debouncedSearchTerm || filtroEstado !== "todos"
                   ? "Intenta con otros términos de búsqueda o ajusta los filtros"
                   : "Crea tu primera plantilla para empezar"}
@@ -324,7 +321,7 @@ const PlantillasPage: React.FC = () => {
               {!debouncedSearchTerm && filtroEstado === "todos" && (
                 <button
                   onClick={() => setShowForm(true)}
-                  className="inline-flex items-center gap-2 px-4 py-2 bg-[#01D69D] text-white rounded-lg hover:bg-[#00c38a] transition-colors font-medium"
+                  className="inline-flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-hover hover:shadow-md transition-all duration-200 font-medium"
                 >
                   <Plus className="w-4 h-4" />
                   Crear primera plantilla
@@ -344,7 +341,7 @@ const PlantillasPage: React.FC = () => {
 
               {/* Paginación */}
               {apiResponse?.meta && apiResponse.meta.total > itemsPerPage && (
-                <div className="px-6 py-4 border-t border-gray-200 bg-gray-50">
+                <div className="px-6 py-4 border-t border-border bg-border-light">
                   <PaginacionPage
                     startIndex={startIndex}
                     itemsPerPage={apiResponse.meta.per_page}

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { Users, Upload, Plus, Search } from "lucide-react";
 import type { ListaContactos } from "../../../interfaces";
 import { notify } from "../../../utils/notify";
@@ -44,10 +44,6 @@ const GrupoContactosPage: React.FC = () => {
     },
   });
 
-  // useEffect(() => {
-  //   console.log({ meta });
-  // }, []);
-
   const handleCreateOrUpdateLista = async (data: any) => {
     try {
       if (!data.id) {
@@ -92,20 +88,15 @@ const GrupoContactosPage: React.FC = () => {
   const listasActivas = listas?.filter((l) => l.estado === "activa").length;
   const listasInactivas = listas?.filter((l) => l.estado === "inactiva").length;
   const totalContactos = listas?.reduce((sum, lista) => sum + lista.total_contactos, 0);
-  // const totalContactos = listas.reduce((sum, lista) => sum + (lista.total_contactos || 0), 0);
   const startIndex = meta ? (meta.current_page - 1) * itemsPerPage : 0;
-
-  // useEffect(() => {
-  //   console.log({ listas });
-  // }, [listas]);
 
   return (
     <section className="space-y-6">
       {/* Header */}
       <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-800">Grupos de Contactos</h1>
-          <p className="text-gray-600 mt-1">
+          <h1 className="text-2xl font-bold text-text">Grupos de Contactos</h1>
+          <p className="text-text-secondary mt-1">
             Organiza tus contactos en grupos para campañas segmentadas
           </p>
         </div>
@@ -113,48 +104,48 @@ const GrupoContactosPage: React.FC = () => {
 
       {/* Estadísticas */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="bg-white rounded-xl p-4 border border-gray-200">
+        <div className="bg-surface rounded-xl p-4 border border-border">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-gray-600">Total Grupos</p>
-              <p className="text-2xl font-bold text-gray-900">{totalListas}</p>
+              <p className="text-sm text-text-secondary">Total Grupos</p>
+              <p className="text-2xl font-bold text-text">{totalListas}</p>
             </div>
-            <Users className="w-8 h-8 text-blue-500" />
+            <Users className="w-8 h-8 text-primary" />
           </div>
         </div>
 
-        <div className="bg-white rounded-xl p-4 border border-gray-200">
+        <div className="bg-surface rounded-xl p-4 border border-border">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-gray-600">Contactos Totales</p>
-              <p className="text-2xl font-bold text-gray-900">{totalContactos}</p>
+              <p className="text-sm text-text-secondary">Contactos Totales</p>
+              <p className="text-2xl font-bold text-text">{totalContactos}</p>
             </div>
-            <div className="w-8 h-8 bg-purple-100 rounded-lg flex items-center justify-center">
-              <Users className="w-4 h-4 text-purple-500" />
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-white rounded-xl p-4 border border-gray-200">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-gray-600">Grupos Activos</p>
-              <p className="text-2xl font-bold text-gray-900">{listasActivas}</p>
-            </div>
-            <div className="w-8 h-8 bg-green-100 rounded-lg flex items-center justify-center">
-              <div className="w-4 h-4 bg-green-500 rounded-full"></div>
+            <div className="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center">
+              <Users className="w-4 h-4 text-primary" />
             </div>
           </div>
         </div>
 
-        <div className="bg-white rounded-xl p-4 border border-gray-200">
+        <div className="bg-surface rounded-xl p-4 border border-border">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-gray-600">Grupos Inactivos</p>
-              <p className="text-2xl font-bold text-gray-900">{listasInactivas}</p>
+              <p className="text-sm text-text-secondary">Grupos Activos</p>
+              <p className="text-2xl font-bold text-text">{listasActivas}</p>
             </div>
-            <div className="w-8 h-8 bg-red-100 rounded-lg flex items-center justify-center">
-              <div className="w-4 h-4 bg-red-500 rounded-full"></div>
+            <div className="w-8 h-8 bg-success/20 rounded-lg flex items-center justify-center">
+              <div className="w-4 h-4 bg-success rounded-full"></div>
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-surface rounded-xl p-4 border border-border">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm text-text-secondary">Grupos Inactivos</p>
+              <p className="text-2xl font-bold text-text">{listasInactivas}</p>
+            </div>
+            <div className="w-8 h-8 bg-danger/20 rounded-lg flex items-center justify-center">
+              <div className="w-4 h-4 bg-danger rounded-full"></div>
             </div>
           </div>
         </div>
@@ -164,18 +155,18 @@ const GrupoContactosPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
         {/* Búsqueda */}
         <div className="relative w-full sm:w-80">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-text-muted" />
           <input
             type="text"
             placeholder="Buscar grupos..."
             value={searchTerm}
             onChange={(e) => handleSearchChange(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#01D69D] focus:border-transparent"
+            className="w-full pl-10 pr-4 py-2 border border-input-border bg-input-bg text-text rounded-lg outline-none focus:border-input-focus focus:ring-2 focus:ring-primary-light transition-all duration-200"
           />
           {searchTerm && (
             <button
               onClick={() => handleSearchChange("")}
-              className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+              className="absolute right-3 top-1/2 transform -translate-y-1/2 text-text-muted hover:text-text-secondary"
             >
               ✕
             </button>
@@ -205,10 +196,10 @@ const GrupoContactosPage: React.FC = () => {
             <button
               onClick={() => setShowImportModal(true)}
               disabled={importLoading}
-              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 disabled:opacity-50 transition-colors font-medium"
+              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2 bg-surface border border-border text-text-secondary rounded-lg hover:bg-border-light hover:text-text transition-all duration-200 disabled:opacity-50 font-medium"
             >
               {importLoading ? (
-                <div className="w-4 h-4 border-2 border-gray-400 border-t-transparent rounded-full animate-spin" />
+                <div className="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
               ) : (
                 <Upload className="w-4 h-4" />
               )}
@@ -220,7 +211,7 @@ const GrupoContactosPage: React.FC = () => {
                 setEditandoLista(null);
                 setShowForm(true);
               }}
-              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2 bg-[#01D69D] text-white rounded-lg hover:bg-[#00c38a] transition-colors font-medium"
+              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-hover hover:shadow-md transition-all duration-200 font-medium"
             >
               <Plus className="w-4 h-4" />
               Nuevo Grupo
@@ -230,7 +221,7 @@ const GrupoContactosPage: React.FC = () => {
       </div>
 
       {/* Tabla de Grupos */}
-      <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+      <div className="bg-surface rounded-xl shadow-sm border border-border overflow-hidden">
         {loading && listas.length === 0 ? (
           <SkeletonTable
             showHeader={true}
@@ -246,15 +237,15 @@ const GrupoContactosPage: React.FC = () => {
           />
         ) : listas.length === 0 ? (
           <div className="text-center py-12">
-            <div className="inline-flex items-center justify-center w-16 h-16 bg-gray-100 rounded-full mb-4">
-              <Users className="w-8 h-8 text-gray-400" />
+            <div className="inline-flex items-center justify-center w-16 h-16 bg-border-light rounded-full mb-4">
+              <Users className="w-8 h-8 text-text-muted" />
             </div>
-            <h3 className="text-lg font-medium text-gray-900 mb-2">
+            <h3 className="text-lg font-medium text-text mb-2">
               {searchTerm || filtroEstado !== "todos"
                 ? "No se encontraron grupos"
                 : "No hay grupos de contactos"}
             </h3>
-            <p className="text-gray-500 max-w-sm mx-auto mb-6">
+            <p className="text-text-secondary max-w-sm mx-auto mb-6">
               {searchTerm || filtroEstado !== "todos"
                 ? "Intenta con otros términos de búsqueda o ajusta los filtros"
                 : "Comienza creando tu primer grupo de contactos"}
@@ -265,7 +256,7 @@ const GrupoContactosPage: React.FC = () => {
                   setEditandoLista(null);
                   setShowForm(true);
                 }}
-                className="inline-flex items-center gap-2 px-4 py-2 bg-[#01D69D] text-white rounded-lg hover:bg-[#00c38a] transition-colors font-medium"
+                className="inline-flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-hover hover:shadow-md transition-all duration-200 font-medium"
               >
                 <Plus className="w-4 h-4" />
                 Crear Primer Grupo
@@ -281,7 +272,7 @@ const GrupoContactosPage: React.FC = () => {
             />
 
             {meta && meta.total > itemsPerPage && (
-              <div className="px-6 py-4 border-t border-gray-200 bg-gray-50">
+              <div className="px-6 py-4 border-t border-border bg-border-light">
                 <PaginacionPage
                   startIndex={startIndex}
                   itemsPerPage={meta.per_page}

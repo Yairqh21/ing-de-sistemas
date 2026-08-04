@@ -1,47 +1,29 @@
-import React, { useState, useEffect } from 'react';
-import { X, Save, Code, Eye, Type, Settings } from 'lucide-react';
-import type { Plantilla, PlantillaFormData } from '../../../interfaces';
+import React, { useMemo, useRef, useState } from "react";
+import { useForm, useFieldArray } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import DOMPurify from "dompurify";
+import { X, Save, Code, Eye, Type, Settings, Plus, Trash2 } from "lucide-react";
+import type { Plantilla, PlantillaFormData } from "../../../interfaces";
+import { objectToVariablesArray, plantillaFormSchema, variablesArrayToObject, type PlantillaFormValues, type VariablePersonalizada } from "../schemas/Plantilla.schema";
+
 
 interface FormModalPlantillaProps {
   initialData?: Plantilla;
-  onSubmit: (data: PlantillaFormData) => void;
+  onSubmit: (data: PlantillaFormData) => void | Promise<void>;
   onCancel: () => void;
 }
 
-const FormModalPlantilla: React.FC<FormModalPlantillaProps> = ({
-  initialData,
-  onSubmit,
-  onCancel
-}) => {
-  const [formData, setFormData] = useState<PlantillaFormData>({
-    nombre: initialData?.nombre || '',
-    asunto: initialData?.asunto || '',
-    contenido_html: initialData?.contenido_html || '',
-    contenido_texto: initialData?.contenido_texto || '',
-    variables_personalizadas: initialData?.variables_personalizadas || {},
-    configuracion: initialData?.configuracion || {
-      responsive: true,
-      preheader: '',
-      footer: '',
-      styles: {}
-    },
-    estado: initialData?.estado || 'activa'
-  });
+// Variables de ejemplo fijas: solo se pueden insertar, no se editan ni se borran
+const VARIABLES_EJEMPLO: Record<string, string> = {
+  nombre_usuario: "Juan Pérez",
+  email_usuario: "juan@ejemplo.com",
+  empresa_nombre: "Mi Empresa",
+  fecha_actual: new Date().toLocaleDateString(),
+  enlace_accion: "#",
+  telefono_contacto: "+1234567890",
+};
 
-  const [activeTab, setActiveTab] = useState<'editor' | 'preview' | 'config'>('editor');
-  const [loading, setLoading] = useState(false);
-  const [newVariable, setNewVariable] = useState({ key: '', value: '' });
-
-  const variablesEjemplo = {
-    'nombre_usuario': 'Juan Pérez',
-    'email_usuario': 'juan@ejemplo.com',
-    'empresa_nombre': 'Mi Empresa',
-    'fecha_actual': new Date().toLocaleDateString(),
-    'enlace_accion': '#',
-    'telefono_contacto': '+1234567890'
-  };
-
-  const plantillaBaseHTML = `<!DOCTYPE html>
+const PLANTILLA_BASE_HTML = `<!DOCTYPE html>
 <html>
 <head>
     <meta charset="UTF-8">
@@ -49,9 +31,9 @@ const FormModalPlantilla: React.FC<FormModalPlantillaProps> = ({
     <title>{{asunto}}</title>
     <style>
         body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px; }
-        .header { background: #01D69D; color: white; padding: 20px; text-align: center; border-radius: 8px 8px 0 0; }
+        .header { background: #FF6B1A; color: white; padding: 20px; text-align: center; border-radius: 8px 8px 0 0; }
         .content { background: #f9f9f9; padding: 20px; border-radius: 0 0 8px 8px; }
-        .button { display: inline-block; background: #01D69D; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-weight: bold; }
+        .button { display: inline-block; background: #FF6B1A; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-weight: bold; }
         .footer { margin-top: 20px; padding-top: 20px; border-top: 1px solid #ddd; color: #666; font-size: 12px; }
     </style>
 </head>
@@ -73,294 +55,356 @@ const FormModalPlantilla: React.FC<FormModalPlantillaProps> = ({
 </body>
 </html>`;
 
-  useEffect(() => {
-    if (!initialData && !formData.contenido_html) {
-      setFormData(prev => ({
-        ...prev,
-        contenido_html: plantillaBaseHTML
-      }));
-    }
-  }, [initialData]);
+const buildDefaultValues = (initialData?: Plantilla): PlantillaFormValues => ({
+  nombre: initialData?.nombre || "",
+  asunto: initialData?.asunto || "",
+  contenido_html: initialData?.contenido_html || (!initialData ? PLANTILLA_BASE_HTML : ""),
+  contenido_texto: initialData?.contenido_texto || "",
+  variables_personalizadas: objectToVariablesArray(initialData?.variables_personalizadas),
+  configuracion: {
+    responsive: initialData?.configuracion?.responsive ?? true,
+    preheader: initialData?.configuracion?.preheader || "",
+    footer: initialData?.configuracion?.footer || "",
+    styles: initialData?.configuracion?.styles || {},
+  },
+  estado: (initialData?.estado as "activa" | "inactiva") || "activa",
+});
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!formData.nombre.trim() || !formData.contenido_html.trim()) {
+const FormModalPlantilla: React.FC<FormModalPlantillaProps> = ({
+  initialData,
+  onSubmit,
+  onCancel,
+}) => {
+  const [activeTab, setActiveTab] = useState<"editor" | "preview" | "config">("editor");
+  const [newVariable, setNewVariable] = useState({ key: "", value: "" });
+  const [newVariableError, setNewVariableError] = useState<string | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  const {
+    register,
+    control,
+    handleSubmit,
+    watch,
+    setValue,
+    getValues,
+    formState: { errors, isSubmitting },
+  } = useForm<PlantillaFormValues>({
+    resolver: zodResolver(plantillaFormSchema),
+    defaultValues: buildDefaultValues(initialData),
+  });
+
+  const { fields, append, remove } = useFieldArray({
+    control,
+    name: "variables_personalizadas",
+  });
+
+  // Combinamos el ref de RHF con nuestro ref local para poder leer selectionStart/End del textarea
+  const { ref: registerHtmlRef, ...htmlEditorField } = register("contenido_html");
+
+  const contenidoHtml = watch("contenido_html");
+  const variablesArray = watch("variables_personalizadas");
+
+  // Solo se recalcula cuando cambia el HTML o las variables, no en cada render del modal
+  const previewHtml = useMemo(() => {
+    const variables: Record<string, string> = {
+      ...VARIABLES_EJEMPLO,
+      ...variablesArrayToObject(variablesArray as VariablePersonalizada[]),
+    };
+
+    let html = contenidoHtml || "";
+    Object.entries(variables).forEach(([key, value]) => {
+      html = html.replace(new RegExp(`{{${key}}}`, "g"), value);
+    });
+
+    // Sanitizado: el HTML lo escribe el usuario a mano, no confiamos en él a ciegas
+    return DOMPurify.sanitize(html, { WHOLE_DOCUMENT: true, ADD_TAGS: ["style"] });
+  }, [contenidoHtml, variablesArray]);
+
+  const isEditing = !!initialData?.id;
+
+  const handleAddVariable = () => {
+    const key = newVariable.key.trim();
+    const value = newVariable.value.trim();
+
+    if (!key || !value) {
+      setNewVariableError("Completa nombre y valor de la variable");
+      return;
+    }
+    if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(key)) {
+      setNewVariableError("El nombre solo puede tener letras, números y guión bajo");
+      return;
+    }
+    const yaExiste =
+      key in VARIABLES_EJEMPLO ||
+      (getValues("variables_personalizadas") || []).some((v) => v.key === key);
+    if (yaExiste) {
+      setNewVariableError("Ya existe una variable con ese nombre");
       return;
     }
 
-    setLoading(true);
-    try {
-      console.log('visualizando datos que se manda en plantillas linea 63', formData)
-      await onSubmit(formData);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
-    const { name, value } = e.target;
-    setFormData(prev => ({
-      ...prev,
-      [name]: value
-    }));
-  };
-
-  const handleConfigChange = (key: keyof PlantillaFormData['configuracion'], value: any) => {
-    setFormData(prev => ({
-      ...prev,
-      configuracion: {
-        ...prev.configuracion,
-        [key]: value
-      }
-    }));
-  };
-
-  const addVariable = () => {
-    if (newVariable.key.trim() && newVariable.value.trim()) {
-      setFormData(prev => ({
-        ...prev,
-        variables_personalizadas: {
-          ...prev.variables_personalizadas,
-          [newVariable.key]: newVariable.value
-        }
-      }));
-      setNewVariable({ key: '', value: '' });
-    }
-  };
-
-  const removeVariable = (key: string) => {
-    const newVars = { ...formData.variables_personalizadas };
-    delete newVars[key];
-    setFormData(prev => ({
-      ...prev,
-      variables_personalizadas: newVars
-    }));
+    append({ key, value });
+    setNewVariable({ key: "", value: "" });
+    setNewVariableError(null);
   };
 
   const insertVariable = (variable: string) => {
-    const textarea = document.getElementById('html-editor') as HTMLTextAreaElement;
-    if (textarea) {
-      const start = textarea.selectionStart;
-      const end = textarea.selectionEnd;
-      const variableText = `{{${variable}}}`;
-      const newValue = formData.contenido_html.substring(0, start) + 
-                      variableText + 
-                      formData.contenido_html.substring(end);
-      setFormData(prev => ({ ...prev, contenido_html: newValue }));
-      
-      setTimeout(() => {
-        textarea.focus();
-        textarea.setSelectionRange(start + variableText.length, start + variableText.length);
-      }, 0);
-    }
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+
+    const start = textarea.selectionStart ?? 0;
+    const end = textarea.selectionEnd ?? 0;
+    const current = getValues("contenido_html") || "";
+    const variableText = `{{${variable}}}`;
+    const newValue = current.substring(0, start) + variableText + current.substring(end);
+
+    setValue("contenido_html", newValue, { shouldDirty: true, shouldValidate: true });
+
+    requestAnimationFrame(() => {
+      textarea.focus();
+      textarea.setSelectionRange(start + variableText.length, start + variableText.length);
+    });
   };
 
-  const getPreviewHTML = () => {
-    let html = formData.contenido_html;
-    const variables = { ...variablesEjemplo, ...formData.variables_personalizadas };
-    
-    Object.entries(variables).forEach(([key, value]) => {
-      html = html.replace(new RegExp(`{{${key}}}`, 'g'), value);
-    });
-    
-    return html;
+  const useTemplateBase = () => {
+    setValue("contenido_html", PLANTILLA_BASE_HTML, { shouldDirty: true, shouldValidate: true });
+  };
+
+  const onValidSubmit = async (values: PlantillaFormValues) => {
+    const payload = {
+      ...values,
+      variables_personalizadas: variablesArrayToObject(
+        values.variables_personalizadas as VariablePersonalizada[]
+      ),
+    } as unknown as PlantillaFormData;
+
+    await onSubmit(payload);
   };
 
   const handleBackdropClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (e.target === e.currentTarget) {
-      onCancel();
-    }
+    if (e.target === e.currentTarget) onCancel();
   };
 
-  const isEditing = !!initialData?.id;
+  const todasLasVariables = [
+    ...Object.keys(VARIABLES_EJEMPLO).map((key) => ({ key, esFija: true, index: -1 })),
+    ...fields.map((f, index) => ({ key: f.key, esFija: false, index })),
+  ];
 
   return (
     <div
       className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50"
       onClick={handleBackdropClick}
     >
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-6xl max-h-[90vh] overflow-y-auto">
+      <div className="bg-surface rounded-2xl shadow-lg w-full max-w-6xl max-h-[90vh] overflow-y-auto">
         {/* Header */}
-        <div className="sticky top-0 bg-white border-b border-gray-200 p-6 rounded-t-2xl z-10">
+        <div className="sticky top-0 bg-surface border-b border-border p-6 rounded-t-2xl z-10">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-lg bg-[#01D69D] flex items-center justify-center">
+              <div className="w-8 h-8 rounded-lg bg-gradient-primary flex items-center justify-center">
                 <Type className="w-4 h-4 text-white" />
               </div>
               <div>
-                <h2 className="text-lg font-semibold text-gray-900">
-                  {isEditing ? 'Editar Plantilla' : 'Nueva Plantilla'}
+                <h2 className="text-lg font-semibold text-text">
+                  {isEditing ? "Editar Plantilla" : "Nueva Plantilla"}
                 </h2>
-                <p className="text-sm text-gray-600">
-                  {isEditing 
-                    ? 'Modifica la plantilla de email' 
-                    : 'Crea una nueva plantilla para tus campañas'}
+                <p className="text-sm text-text-secondary">
+                  {isEditing
+                    ? "Modifica la plantilla de email"
+                    : "Crea una nueva plantilla para tus campañas"}
                 </p>
               </div>
             </div>
             <button
               onClick={onCancel}
-              className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+              type="button"
+              className="p-2 text-text-secondary hover:bg-border-light rounded-lg transition-colors"
             >
-              <X className="w-5 h-5 text-gray-500" />
+              <X className="w-5 h-5" />
             </button>
           </div>
 
           {/* Tabs */}
-          <div className="flex border-b border-gray-200 mt-4">
+          <div className="flex border-b border-border mt-4">
             <button
-              onClick={() => setActiveTab('editor')}
-              className={`flex items-center gap-2 px-4 py-2 font-medium ${
-                activeTab === 'editor'
-                  ? 'text-[#01D69D] border-b-2 border-[#01D69D]'
-                  : 'text-gray-600 hover:text-gray-900'
-              }`}
+              type="button"
+              onClick={() => setActiveTab("editor")}
+              className={`flex items-center gap-2 px-4 py-2 font-medium transition-colors ${activeTab === "editor"
+                  ? "text-primary border-b-2 border-primary"
+                  : "text-text-secondary hover:text-text"
+                }`}
             >
               <Code className="w-4 h-4" />
               Editor HTML
             </button>
             <button
-              onClick={() => setActiveTab('preview')}
-              className={`flex items-center gap-2 px-4 py-2 font-medium ${
-                activeTab === 'preview'
-                  ? 'text-[#01D69D] border-b-2 border-[#01D69D]'
-                  : 'text-gray-600 hover:text-gray-900'
-              }`}
+              type="button"
+              onClick={() => setActiveTab("preview")}
+              className={`flex items-center gap-2 px-4 py-2 font-medium transition-colors ${activeTab === "preview"
+                  ? "text-primary border-b-2 border-primary"
+                  : "text-text-secondary hover:text-text"
+                }`}
             >
               <Eye className="w-4 h-4" />
               Vista Previa
             </button>
             <button
-              onClick={() => setActiveTab('config')}
-              className={`flex items-center gap-2 px-4 py-2 font-medium ${
-                activeTab === 'config'
-                  ? 'text-[#01D69D] border-b-2 border-[#01D69D]'
-                  : 'text-gray-600 hover:text-gray-900'
-              }`}
+              type="button"
+              onClick={() => setActiveTab("config")}
+              className={`flex items-center gap-2 px-4 py-2 font-medium transition-colors ${activeTab === "config"
+                  ? "text-primary border-b-2 border-primary"
+                  : "text-text-secondary hover:text-text"
+                }`}
             >
               <Settings className="w-4 h-4" />
               Configuración
             </button>
           </div>
         </div>
-
-        <form onSubmit={handleSubmit} className="p-6">
+        <form onSubmit={handleSubmit(onValidSubmit)} className="p-6">
           {/* Formulario básico (siempre visible) */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-sm font-medium text-text-secondary mb-2">
                 Nombre de la Plantilla *
               </label>
               <input
                 type="text"
-                name="nombre"
-                value={formData.nombre}
-                onChange={handleChange}
-                required
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#01D69D]"
+                {...register("nombre")}
+                className="w-full px-3 py-2 border border-input-border bg-input-bg text-text rounded-lg outline-none focus:border-input-focus focus:ring-2 focus:ring-primary-light transition-all duration-200"
                 placeholder="Ej: Plantilla de Bienvenida"
               />
+              {errors.nombre && (
+                <p className="text-xs text-danger mt-1">{errors.nombre.message}</p>
+              )}
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-sm font-medium text-text-secondary mb-2">
                 Asunto del Email *
               </label>
               <input
                 type="text"
-                name="asunto"
-                value={formData.asunto}
-                onChange={handleChange}
-                required
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#01D69D]"
+                {...register("asunto")}
+                className="w-full px-3 py-2 border border-input-border bg-input-bg text-text rounded-lg outline-none focus:border-input-focus focus:ring-2 focus:ring-primary-light transition-all duration-200"
                 placeholder="Ej: ¡Bienvenido a nuestra plataforma!"
               />
+              {errors.asunto && (
+                <p className="text-xs text-danger mt-1">{errors.asunto.message}</p>
+              )}
             </div>
           </div>
 
-          {/* Contenido de la pestaña activa */}
-          {activeTab === 'editor' && (
+          {/* Editor */}
+          {activeTab === "editor" && (
             <div className="space-y-6">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-medium text-text-secondary mb-2">
                   Contenido HTML *
                 </label>
-                <div className="border border-gray-300 rounded-lg overflow-hidden">
-                  <div className="bg-gray-50 px-4 py-2 border-b border-gray-300 flex justify-between items-center">
-                    <span className="text-sm text-gray-600">Editor HTML</span>
+                <div className="border border-input-border rounded-lg overflow-hidden">
+                  <div className="bg-border-light px-4 py-2 border-b border-border flex justify-between items-center">
+                    <span className="text-sm text-text-secondary">Editor HTML</span>
                     <button
                       type="button"
-                      onClick={() => setFormData(prev => ({ ...prev, contenido_html: plantillaBaseHTML }))}
-                      className="text-xs text-[#01D69D] hover:text-[#00c38a]"
+                      onClick={useTemplateBase}
+                      className="text-xs text-primary hover:text-primary-hover transition-colors"
                     >
                       Usar plantilla base
                     </button>
                   </div>
                   <textarea
                     id="html-editor"
-                    name="contenido_html"
-                    value={formData.contenido_html}
-                    onChange={handleChange}
-                    required
+                    {...htmlEditorField}
+                    ref={(el) => {
+                      registerHtmlRef(el);
+                      textareaRef.current = el;
+                    }}
                     rows={15}
-                    className="w-full px-4 py-3 font-mono text-sm focus:outline-none resize-y"
+                    className="w-full px-4 py-3 font-mono text-sm text-text bg-input-bg focus:outline-none resize-y"
                     placeholder="Ingresa el código HTML de tu plantilla..."
                   />
                 </div>
+                {errors.contenido_html && (
+                  <p className="text-xs text-danger mt-1">{errors.contenido_html.message}</p>
+                )}
               </div>
 
               {/* Variables personalizadas */}
-              <div className="border border-gray-300 rounded-lg p-4">
-                <h3 className="text-sm font-medium text-gray-700 mb-3">Variables Personalizadas</h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+              <div className="border border-border rounded-lg p-4">
+                <h3 className="text-sm font-medium text-text-secondary mb-3">
+                  Variables Personalizadas
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-2">
                   <div>
-                    <label className="block text-xs text-gray-600 mb-1">Nombre de la variable</label>
+                    <label className="block text-xs text-text-muted mb-1">
+                      Nombre de la variable
+                    </label>
                     <input
                       type="text"
                       value={newVariable.key}
-                      onChange={(e) => setNewVariable(prev => ({ ...prev, key: e.target.value }))}
-                      className="w-full px-3 py-2 border border-gray-300 rounded text-sm"
+                      onChange={(e) => {
+                        setNewVariable((prev) => ({ ...prev, key: e.target.value }));
+                        setNewVariableError(null);
+                      }}
+                      className="w-full px-3 py-2 border border-input-border bg-input-bg text-text rounded-lg text-sm outline-none focus:border-input-focus focus:ring-2 focus:ring-primary-light transition-all duration-200"
                       placeholder="ej: nombre_producto"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs text-gray-600 mb-1">Valor por defecto</label>
+                    <label className="block text-xs text-text-muted mb-1">
+                      Valor por defecto
+                    </label>
                     <input
                       type="text"
                       value={newVariable.value}
-                      onChange={(e) => setNewVariable(prev => ({ ...prev, value: e.target.value }))}
-                      className="w-full px-3 py-2 border border-gray-300 rounded text-sm"
+                      onChange={(e) => {
+                        setNewVariable((prev) => ({ ...prev, value: e.target.value }));
+                        setNewVariableError(null);
+                      }}
+                      className="w-full px-3 py-2 border border-input-border bg-input-bg text-text rounded-lg text-sm outline-none focus:border-input-focus focus:ring-2 focus:ring-primary-light transition-all duration-200"
                       placeholder="ej: Mi Producto"
                     />
                   </div>
                 </div>
+                {newVariableError && (
+                  <p className="text-xs text-danger mb-2">{newVariableError}</p>
+                )}
                 <button
                   type="button"
-                  onClick={addVariable}
-                  className="px-4 py-2 bg-gray-200 text-gray-700 rounded hover:bg-gray-300 text-sm"
+                  onClick={handleAddVariable}
+                  className="inline-flex items-center gap-1 px-4 py-2 bg-border-light text-text-secondary rounded-lg hover:bg-border hover:text-text transition-colors text-sm"
                 >
+                  <Plus className="w-3.5 h-3.5" />
                   Agregar Variable
                 </button>
+                {errors.variables_personalizadas?.message && (
+                  <p className="text-xs text-danger mt-2">
+                    {errors.variables_personalizadas.message}
+                  </p>
+                )}
 
                 {/* Lista de variables */}
                 <div className="mt-4">
-                  <p className="text-sm text-gray-600 mb-2">Variables disponibles:</p>
+                  <p className="text-sm text-text-secondary mb-2">Variables disponibles:</p>
                   <div className="flex flex-wrap gap-2">
-                    {Object.keys({ ...variablesEjemplo, ...formData.variables_personalizadas }).map(key => (
-                      <div key={key} className="flex items-center gap-2 bg-gray-100 px-3 py-1 rounded text-sm">
-                        <span className="text-gray-700">{key}</span>
-                        {formData.variables_personalizadas[key] && (
+                    {todasLasVariables.map(({ key, esFija, index }) => (
+                      <div
+                        key={key}
+                        className="flex items-center gap-2 bg-border-light px-3 py-1 rounded-lg text-sm"
+                      >
+                        <span className="text-text">{key}</span>
+                        {!esFija && (
                           <button
                             type="button"
-                            onClick={() => removeVariable(key)}
-                            className="text-red-500 hover:text-red-700"
+                            onClick={() => remove(index)}
+                            className="text-danger hover:text-red-700 transition-colors"
+                            title="Eliminar variable"
                           >
-                            ×
+                            <Trash2 className="w-3 h-3" />
                           </button>
                         )}
                         <button
                           type="button"
                           onClick={() => insertVariable(key)}
-                          className="text-[#01D69D] hover:text-[#00c38a] text-xs"
+                          className="text-primary hover:text-primary-hover transition-colors text-xs"
                         >
                           Insertar
                         </button>
@@ -372,37 +416,37 @@ const FormModalPlantilla: React.FC<FormModalPlantillaProps> = ({
             </div>
           )}
 
-          {activeTab === 'preview' && (
+          {/* Preview */}
+          {activeTab === "preview" && (
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-sm font-medium text-text-secondary mb-2">
                 Vista Previa
               </label>
-              <div className="border border-gray-300 rounded-lg overflow-hidden">
-                <div className="bg-gray-50 px-4 py-2 border-b border-gray-300">
-                  <span className="text-sm text-gray-600">Previsualización</span>
+              <div className="border border-input-border rounded-lg overflow-hidden">
+                <div className="bg-border-light px-4 py-2 border-b border-border">
+                  <span className="text-sm text-text-secondary">Previsualización</span>
                 </div>
-                <div className="p-4 bg-white">
-                  <div 
-                    className="email-preview border rounded-lg overflow-auto max-h-[400px]"
-                    dangerouslySetInnerHTML={{ __html: getPreviewHTML() }}
+                <div className="p-4 bg-surface">
+                  <div
+                    className="email-preview border border-border rounded-lg overflow-auto max-h-[400px]"
+                    dangerouslySetInnerHTML={{ __html: previewHtml }}
                   />
                 </div>
               </div>
             </div>
           )}
 
-          {activeTab === 'config' && (
+          {/* Configuración */}
+          {activeTab === "config" && (
             <div className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-medium text-text-secondary mb-2">
                     Estado
                   </label>
                   <select
-                    name="estado"
-                    value={formData.estado}
-                    onChange={handleChange}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#01D69D]"
+                    {...register("estado")}
+                    className="w-full px-3 py-2 border border-input-border bg-input-bg text-text rounded-lg outline-none focus:border-input-focus focus:ring-2 focus:ring-primary-light transition-all duration-200"
                   >
                     <option value="activa">Activa</option>
                     <option value="inactiva">Inactiva</option>
@@ -412,56 +456,54 @@ const FormModalPlantilla: React.FC<FormModalPlantillaProps> = ({
                   <div className="flex items-center h-6">
                     <input
                       type="checkbox"
-                      checked={formData.configuracion.responsive}
-                      onChange={(e) => handleConfigChange('responsive', e.target.checked)}
-                      className="w-4 h-4 text-[#01D69D] rounded focus:ring-[#01D69D]"
+                      {...register("configuracion.responsive")}
+                      className="w-4 h-4 text-primary rounded focus:ring-primary-light"
                     />
                   </div>
-                  <label className="ml-3 text-sm text-gray-700">
-                    Diseño Responsive
-                  </label>
+                  <label className="ml-3 text-sm text-text-secondary">Diseño Responsive</label>
                 </div>
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-medium text-text-secondary mb-2">
                   Preheader (texto previo)
                 </label>
                 <input
                   type="text"
-                  value={formData.configuracion.preheader || ''}
-                  onChange={(e) => handleConfigChange('preheader', e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#01D69D]"
+                  {...register("configuracion.preheader")}
+                  className="w-full px-3 py-2 border border-input-border bg-input-bg text-text rounded-lg outline-none focus:border-input-focus focus:ring-2 focus:ring-primary-light transition-all duration-200"
                   placeholder="Texto que aparece antes del email en algunos clientes"
                 />
+                {errors.configuracion?.preheader && (
+                  <p className="text-xs text-danger mt-1">
+                    {errors.configuracion.preheader.message}
+                  </p>
+                )}
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-medium text-text-secondary mb-2">
                   Pie de página
                 </label>
                 <textarea
-                  value={formData.configuracion.footer || ''}
-                  onChange={(e) => handleConfigChange('footer', e.target.value)}
+                  {...register("configuracion.footer")}
                   rows={3}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#01D69D] resize-y"
+                  className="w-full px-3 py-2 border border-input-border bg-input-bg text-text rounded-lg outline-none focus:border-input-focus focus:ring-2 focus:ring-primary-light transition-all duration-200 resize-y"
                   placeholder="Texto del pie de página que se agregará a todos los emails"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-medium text-text-secondary mb-2">
                   Contenido en Texto Plano
                 </label>
                 <textarea
-                  name="contenido_texto"
-                  value={formData.contenido_texto || ''}
-                  onChange={handleChange}
+                  {...register("contenido_texto")}
                   rows={5}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#01D69D] resize-y"
+                  className="w-full px-3 py-2 border border-input-border bg-input-bg text-text rounded-lg outline-none focus:border-input-focus focus:ring-2 focus:ring-primary-light transition-all duration-200 resize-y"
                   placeholder="Versión en texto plano para clientes de email que no soportan HTML"
                 />
-                <p className="text-xs text-gray-500 mt-1">
+                <p className="text-xs text-text-muted mt-1">
                   Esta versión se enviará a los clientes de email que no soportan HTML
                 </p>
               </div>
@@ -469,26 +511,26 @@ const FormModalPlantilla: React.FC<FormModalPlantillaProps> = ({
           )}
 
           {/* Botones */}
-          <div className="flex gap-3 pt-6 border-t border-gray-200 mt-6">
+          <div className="flex gap-3 pt-6 border-t border-border mt-6">
             <button
               type="button"
               onClick={onCancel}
-              disabled={loading}
-              className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 disabled:opacity-50 transition-colors font-medium"
+              disabled={isSubmitting}
+              className="flex-1 px-4 py-2 border border-border text-text-secondary rounded-lg hover:bg-border-light hover:text-text transition-all duration-200 disabled:opacity-50 font-medium"
             >
               Cancelar
             </button>
             <button
               type="submit"
-              disabled={loading || !formData.nombre.trim() || !formData.contenido_html.trim()}
-              className="flex-1 px-4 py-2 bg-[#01D69D] text-white rounded-lg hover:bg-[#00c38a] disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium flex items-center justify-center gap-2"
+              disabled={isSubmitting}
+              className="flex-1 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-hover hover:shadow-md disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 font-medium flex items-center justify-center gap-2"
             >
-              {loading ? (
+              {isSubmitting ? (
                 <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
               ) : (
                 <Save className="w-4 h-4" />
               )}
-              {isEditing ? 'Actualizar Plantilla' : 'Crear Plantilla'}
+              {isEditing ? "Actualizar Plantilla" : "Crear Plantilla"}
             </button>
           </div>
         </form>

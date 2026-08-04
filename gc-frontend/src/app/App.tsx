@@ -1,18 +1,22 @@
 import { BrowserRouter } from "react-router-dom";
 import { Toaster } from "sonner";
 import AppRoutes from "./routes/AppRouter";
-import { AuthProvider } from "./providers/AuthProvider";
-//import "./index.css";
+import { QueryProvider } from "./providers/QueryProvider";
+import { AuthBootstrap } from "./providers/AuthBootstrap";
+// import "./index.css";
 
 function App() {
   return (
-    <BrowserRouter>
-      <AuthProvider>
-        <Toaster position="top-right" richColors closeButton />
-        <AppRoutes />
-      </AuthProvider>
-    </BrowserRouter>
+    <QueryProvider>
+      <BrowserRouter>
+        <AuthBootstrap>
+          <Toaster position="top-right" richColors closeButton />
+          <AppRoutes />
+        </AuthBootstrap>
+      </BrowserRouter>
+    </QueryProvider>
   );
 }
 
 export default App;
+

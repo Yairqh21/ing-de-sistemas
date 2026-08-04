@@ -61,7 +61,7 @@ const clasificarLink = (url: string): TipoLink => {
     return "redes";
   if (u.includes("wa.me") || u.includes("whatsapp.com") || u.includes("api.whatsapp"))
     return "whatsapp";
-  if (u.includes("logosperu.com")) return "web";
+  if (u.includes("miweb.com")) return "web";
   return "otro";
 };
 
