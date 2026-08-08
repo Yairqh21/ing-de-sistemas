@@ -15,8 +15,8 @@ use Illuminate\Support\Facades\Route;
 | Rutas Públicas (sin autenticación)
 |--------------------------------------------------------------------------
 */
-Route::post('/login', [AuthController::class, 'login']);
-Route::post('/register', [AuthController::class, 'registrar']);
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:6,1');
+Route::post('/register', [AuthController::class, 'registrar'])->middleware('throttle:6,1');
 
 // Webhook SES (público por naturaleza)
 Route::post('/ses/webhook', [SesWebhookController::class, 'manejarWebhook'])

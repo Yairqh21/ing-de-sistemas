@@ -14,18 +14,23 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
-    })
-    // ->withExceptions(function (Exceptions $exceptions): void {
-    //     //
 
-    // })
+        //
+        // Habilita autenticación por cookie de sesión + CSRF para el SPA (frontend).
+        // Las peticiones que vengan de un dominio listado en SANCTUM_STATEFUL_DOMAINS
+        // se autentican por cookie;
+        $middleware->statefulApi();
+    })
+// ->withExceptions(function (Exceptions $exceptions): void {
+//     //
+
+// })
     ->withExceptions(function (Exceptions $exceptions): void {
 
         $exceptions->render(function (AuthenticationException $e, $request) {
             if ($request->is('api/*')) {
                 return response()->json([
-                    'message' => 'No autenticado.'
+                    'message' => 'No autenticado.',
                 ], 401);
             }
         });

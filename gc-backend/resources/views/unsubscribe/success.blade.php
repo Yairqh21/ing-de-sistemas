@@ -282,7 +282,7 @@
                 desde nuestro sitio web.
             </p>
 
-            <a href="https://logosperu.com" class="btn-back">
+            <a href="https://superinka.com" class="btn-back">
                 <i class="fas fa-arrow-left btn-icon"></i>
                 Volver al sitio web
             </a>

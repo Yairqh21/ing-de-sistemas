@@ -126,7 +126,7 @@ return [
     //     'name' => env('MAIL_FROM_NAME', 'Example'),
     // ],
     'from' => [
-        'address' => env('MAIL_FROM_ADDRESS', 'masivos@logosperu.com.pe'),
+        'address' => env('MAIL_FROM_ADDRESS', 'masivos@mailer.com'),
         'name' => env('MAIL_FROM_NAME', 'Example - Ses'),
     ],
 
