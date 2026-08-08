@@ -1,7 +1,11 @@
-import React, { useState, useEffect } from 'react';
-import type { ListaContactos, Segmento, Plantilla, Campania } from '../../../interfaces';
-import { X, Eye, Mail, Users, Target, Clock, Loader2 } from 'lucide-react';
-import { PreviewCampania } from './PreviewCampania';
+import React, { useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import type { ListaContactos, Segmento, Plantilla, Campania } from "../../../interfaces";
+import { X, Eye, Mail, Users, Clock, Loader2 } from "lucide-react";
+import { PreviewCampania } from "./PreviewCampania";
+import { campaniaSchema, type CampaniaFormValues } from "../schemas/campaniaSchema";
+import { useMediaQuery } from "../hooks/useMediaQuery";
 
 interface FormModalCampaniaProps {
   loading: boolean;
@@ -22,54 +26,52 @@ const FormModalCampania: React.FC<FormModalCampaniaProps> = ({
   onCancel,
   initialData,
 }) => {
-  const [formData, setFormData] = useState({
-    nombre: initialData?.nombre || '',
-    descripcion: initialData?.descripcion || '',
-    // objetivo: initialData?.objetivo || '',
-    plantilla_id: initialData?.plantilla_id?.toString() || '',
-    tipo_fuente: initialData?.lista_contactos_id ? 'segmento' as const : 'lista' as const,
-    lista_contactos_id: initialData?.lista_contactos_id?.toString() || '',
-    segmento_id: initialData?.segmento_id?.toString() || '',
-    fecha_programada_inicio: initialData?.fecha_programada_inicio
-      ? new Date(initialData.fecha_programada_inicio).toISOString().slice(0, 16)
-      : '',
+  const [mostrarPreview, setMostrarPreview] = useState(false);
+  const mostrarBotonPreview = useMediaQuery("(min-width: 1024px)");
+  const isEditing = !!initialData?.id;
 
-    fecha_programada_fin: initialData?.fecha_programada_fin
-      ? new Date(initialData.fecha_programada_fin).toISOString().slice(0, 16)
-      : '',
-    enviar_inmediato: false,
-    mostrar_preview: false,
+  const {
+    register,
+    handleSubmit,
+    watch,
+    formState: { errors },
+  } = useForm<CampaniaFormValues>({
+    resolver: zodResolver(campaniaSchema),
+    defaultValues: {
+      nombre: initialData?.nombre || "",
+      descripcion: initialData?.descripcion || "",
+      plantilla_id: initialData?.plantilla_id?.toString() || "",
+      tipo_fuente: initialData?.segmento_id ? "segmento" : "lista",
+      lista_contactos_id: initialData?.lista_contactos_id?.toString() || "",
+      segmento_id: initialData?.segmento_id?.toString() || "",
+      enviar_inmediato: false,
+      fecha_programada_inicio: initialData?.fecha_programada_inicio
+        ? new Date(initialData.fecha_programada_inicio).toISOString().slice(0, 16)
+        : "",
+      fecha_programada_fin: initialData?.fecha_programada_fin
+        ? new Date(initialData.fecha_programada_fin).toISOString().slice(0, 16)
+        : "",
+    },
   });
 
-  const [plantillaSeleccionada, setPlantillaSeleccionada] = useState<Plantilla | null>(null);
+  const plantillaId = watch("plantilla_id");
+  const tipoFuente = watch("tipo_fuente");
+  const listaId = watch("lista_contactos_id");
+  const segmentoId = watch("segmento_id");
+  const enviarInmediato = watch("enviar_inmediato");
+  const fechaInicio = watch("fecha_programada_inicio");
 
+  const plantillaSeleccionada = plantillas.find((p) => p.id.toString() === plantillaId) || null;
 
-  // Cargar plantilla seleccionada cuando cambie
-  useEffect(() => {
-    if (formData.plantilla_id) {
-      const plantilla = plantillas.find(p => p.id.toString() === formData.plantilla_id);
-      setPlantillaSeleccionada(plantilla || null);
-    } else {
-      setPlantillaSeleccionada(null);
-    }
-  }, [formData.plantilla_id, plantillas]);
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-
-
-    const data = {
-      ...formData,
-      lista_contactos_id: formData.tipo_fuente === 'lista' ? parseInt(formData.lista_contactos_id) : undefined,
-      segmento_id: formData.tipo_fuente === 'segmento' ? parseInt(formData.segmento_id) : undefined,
-      plantilla_id: parseInt(formData.plantilla_id),
-      fecha_programada_inicio: formData.enviar_inmediato
-        ? undefined
-        : formData.fecha_programada_inicio || undefined,
-
+  const onValid = (data: CampaniaFormValues) => {
+    const payload = {
+      ...data,
+      lista_contactos_id: data.tipo_fuente === "lista" ? parseInt(data.lista_contactos_id!) : undefined,
+      segmento_id: data.tipo_fuente === "segmento" ? parseInt(data.segmento_id!) : undefined,
+      plantilla_id: parseInt(data.plantilla_id),
+      fecha_programada_inicio: data.enviar_inmediato ? undefined : data.fecha_programada_inicio,
     };
-    console.log('ver datos enviados', data);
-    onSubmit(data);
+    onSubmit(payload);
   };
 
   const handleBackdropClick = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -77,19 +79,18 @@ const FormModalCampania: React.FC<FormModalCampaniaProps> = ({
   };
 
   const obtenerFuenteContactos = () => {
-    if (formData.tipo_fuente === 'lista' && formData.lista_contactos_id) {
-      const lista = listas.find(l => l.id.toString() === formData.lista_contactos_id);
-      return lista ? `${lista.nombre} (${lista.contactos_count || lista.total_contactos || 0} contactos)` : 'No seleccionada';
+    if (tipoFuente === "lista" && listaId) {
+      const lista = listas.find((l) => l.id.toString() === listaId);
+      return lista
+        ? `${lista.nombre} (${lista.contactos_count || lista.total_contactos || 0} contactos)`
+        : "No seleccionada";
     }
-    if (formData.tipo_fuente === 'segmento' && formData.segmento_id) {
-      const segmento = segmentos.find(s => s.id.toString() === formData.segmento_id);
-      return segmento ? `${segmento.nombre} (${segmento.total_contactos || 0} contactos)` : 'No seleccionado';
+    if (tipoFuente === "segmento" && segmentoId) {
+      const segmento = segmentos.find((s) => s.id.toString() === segmentoId);
+      return segmento ? `${segmento.nombre} (${segmento.total_contactos || 0} contactos)` : "No seleccionado";
     }
-    return 'No seleccionada';
+    return "No seleccionada";
   };
-
-  const isEditing = !!initialData?.id;
-  const mostrarBotonPreview = window.innerWidth >= 1024; // Solo en lg+
 
   return (
     <div
@@ -97,14 +98,13 @@ const FormModalCampania: React.FC<FormModalCampaniaProps> = ({
       onClick={handleBackdropClick}
     >
       <div className="bg-white rounded-xl shadow-2xl border border-gray-200 w-full max-w-7xl max-h-[90vh] overflow-hidden flex flex-col lg:flex-row">
-        {/* Panel izquierdo - Formulario */}
-        <div className={`${formData.mostrar_preview ? 'lg:w-1/2' : 'w-full'} overflow-y-auto`}>
+        <div className={`${mostrarPreview ? "lg:w-1/2" : "w-full"} overflow-y-auto`}>
           {/* Header */}
           <div className="sticky top-0 bg-white border-b border-gray-200 p-6 z-10">
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="text-xl font-bold text-gray-900">
-                  {isEditing ? 'Editar Campaña' : 'Crear Nueva Campaña'}
+                  {isEditing ? "Editar Campaña" : "Crear Nueva Campaña"}
                 </h2>
                 <p className="text-sm text-gray-600 mt-1">
                   Configura los detalles de tu campaña de email marketing
@@ -113,14 +113,16 @@ const FormModalCampania: React.FC<FormModalCampaniaProps> = ({
               <div className="flex items-center gap-2">
                 {mostrarBotonPreview && (
                   <button
-                    onClick={() => setFormData(prev => ({ ...prev, mostrar_preview: !prev.mostrar_preview }))}
+                    type="button"
+                    onClick={() => setMostrarPreview((prev) => !prev)}
                     className="p-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
-                    title={formData.mostrar_preview ? "Ocultar previsualización" : "Mostrar previsualización"}
+                    title={mostrarPreview ? "Ocultar previsualización" : "Mostrar previsualización"}
                   >
                     <Eye className="w-5 h-5" />
                   </button>
                 )}
                 <button
+                  type="button"
                   onClick={onCancel}
                   className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
                 >
@@ -130,73 +132,67 @@ const FormModalCampania: React.FC<FormModalCampaniaProps> = ({
             </div>
           </div>
 
-          <form onSubmit={handleSubmit} className="p-6 space-y-6">
+          <form onSubmit={handleSubmit(onValid)} className="p-6 space-y-6">
             {/* Información Básica */}
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Nombre de la Campaña *</label>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Nombre de la Campaña *
+                </label>
                 <input
                   type="text"
-                  required
-                  value={formData.nombre}
-                  onChange={e => setFormData({ ...formData, nombre: e.target.value })}
+                  {...register("nombre")}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#01D69D] transition-all"
                   placeholder="Ej: Campaña de Bienvenida 2024"
                 />
+                {errors.nombre && (
+                  <p className="text-xs text-red-600 mt-1">{errors.nombre.message}</p>
+                )}
               </div>
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">Descripción</label>
                 <textarea
-                  value={formData.descripcion}
-                  onChange={e => setFormData({ ...formData, descripcion: e.target.value })}
+                  {...register("descripcion")}
                   rows={2}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#01D69D] resize-vertical transition-all"
                   placeholder="Describe el propósito y contenido de esta campaña..."
                 />
               </div>
-
-              {/* <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Asunto del Email *</label>
-                <textarea
-                  value={formData.objetivo}
-                  onChange={e => setFormData({ ...formData, objetivo: e.target.value })}
-                  rows={2}
-                  required
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#01D69D] resize-vertical transition-all"
-                  placeholder="Escribe el asunto que verán los destinatarios..."
-                />
-              </div> */}
             </div>
 
             {/* Plantilla */}
             <div className="border-t border-[#01D69D]/30 pt-6">
               <label className="block text-sm font-medium text-gray-700 mb-2">Plantilla *</label>
               <select
-                required
-                value={formData.plantilla_id}
-                onChange={e => setFormData({ ...formData, plantilla_id: e.target.value })}
+                {...register("plantilla_id")}
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#01D69D] transition-all"
               >
                 <option value="">Seleccionar plantilla</option>
-                {plantillas.map(plantilla => (
+                {plantillas.map((plantilla) => (
                   <option key={plantilla.id} value={plantilla.id}>
                     {plantilla.nombre} {plantilla.asunto && `– ${plantilla.asunto}`}
                   </option>
                 ))}
               </select>
+              {errors.plantilla_id && (
+                <p className="text-xs text-red-600 mt-1">{errors.plantilla_id.message}</p>
+              )}
 
               {plantillaSeleccionada && (
                 <div className="mt-3 text-sm text-gray-600">
                   <div className="flex items-center gap-2">
                     <Mail className="w-4 h-4" />
-                    <span>HTML: {plantillaSeleccionada.contenido_html.length.toLocaleString()} caracteres</span>
+                    <span>
+                      HTML: {plantillaSeleccionada.contenido_html.length.toLocaleString()} caracteres
+                    </span>
                   </div>
-                  {plantillaSeleccionada.variables_personalizadas && Object.keys(plantillaSeleccionada.variables_personalizadas).length > 0 && (
-                    <div className="mt-1">
-                      Variables: {Object.keys(plantillaSeleccionada.variables_personalizadas).length}
-                    </div>
-                  )}
+                  {plantillaSeleccionada.variables_personalizadas &&
+                    Object.keys(plantillaSeleccionada.variables_personalizadas).length > 0 && (
+                      <div className="mt-1">
+                        Variables: {Object.keys(plantillaSeleccionada.variables_personalizadas).length}
+                      </div>
+                    )}
                 </div>
               )}
             </div>
@@ -210,56 +206,50 @@ const FormModalCampania: React.FC<FormModalCampaniaProps> = ({
                     <input
                       type="radio"
                       value="lista"
-                      checked={formData.tipo_fuente === 'lista'}
-                      onChange={e => setFormData({ ...formData, tipo_fuente: 'lista' })}
+                      {...register("tipo_fuente")}
                       className="text-[#01D69D] focus:ring-[#01D69D]"
                     />
                     <span className="flex items-center gap-2 text-sm font-medium text-gray-700">
                       <Users className="w-4 h-4" /> Lista
                     </span>
                   </label>
-                  {/* <label className="flex items-center gap-2">
-                    <input
-                      type="radio"
-                      value="segmento"
-                      checked={formData.tipo_fuente === 'segmento'}
-                      onChange={e => setFormData({ ...formData, tipo_fuente: 'segmento' })}
-                      className="text-[#01D69D] focus:ring-[#01D69D]"
-                    />
-                    <span className="flex items-center gap-2 text-sm font-medium text-gray-700">
-                      <Target className="w-4 h-4" /> Segmento
-                    </span>
-                  </label> */}
+                  {/* Segmento deshabilitado por ahora, igual que en el original */}
                 </div>
 
-                {formData.tipo_fuente === 'lista' ? (
-                  <select
-                    required
-                    value={formData.lista_contactos_id}
-                    onChange={e => setFormData({ ...formData, lista_contactos_id: e.target.value })}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#01D69D]"
-                  >
-                    <option value="">Seleccionar lista</option>
-                    {listas.map(lista => (
-                      <option key={lista.id} value={lista.id}>
-                        {lista.nombre} ({lista.contactos_count || lista.total_contactos || 0} contactos)
-                      </option>
-                    ))}
-                  </select>
+                {tipoFuente === "lista" ? (
+                  <>
+                    <select
+                      {...register("lista_contactos_id")}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#01D69D]"
+                    >
+                      <option value="">Seleccionar lista</option>
+                      {listas.map((lista) => (
+                        <option key={lista.id} value={lista.id}>
+                          {lista.nombre} ({lista.contactos_count || lista.total_contactos || 0} contactos)
+                        </option>
+                      ))}
+                    </select>
+                    {errors.lista_contactos_id && (
+                      <p className="text-xs text-red-600 mt-1">{errors.lista_contactos_id.message}</p>
+                    )}
+                  </>
                 ) : (
-                  <select
-                    required
-                    value={formData.segmento_id}
-                    onChange={e => setFormData({ ...formData, segmento_id: e.target.value })}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#01D69D]"
-                  >
-                    <option value="">Seleccionar segmento</option>
-                    {segmentos.map(segmento => (
-                      <option key={segmento.id} value={segmento.id}>
-                        {segmento.nombre} ({segmento.total_contactos || 0} contactos)
-                      </option>
-                    ))}
-                  </select>
+                  <>
+                    <select
+                      {...register("segmento_id")}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#01D69D]"
+                    >
+                      <option value="">Seleccionar segmento</option>
+                      {segmentos.map((segmento) => (
+                        <option key={segmento.id} value={segmento.id}>
+                          {segmento.nombre} ({segmento.total_contactos || 0} contactos)
+                        </option>
+                      ))}
+                    </select>
+                    {errors.segmento_id && (
+                      <p className="text-xs text-red-600 mt-1">{errors.segmento_id.message}</p>
+                    )}
+                  </>
                 )}
               </div>
             </div>
@@ -270,18 +260,7 @@ const FormModalCampania: React.FC<FormModalCampaniaProps> = ({
               <label className="flex items-center gap-2 mb-4">
                 <input
                   type="checkbox"
-                  checked={formData.enviar_inmediato}
-                  onChange={e => {
-                    const checked = e.target.checked;
-                    setFormData({
-                      ...formData,
-                      enviar_inmediato: checked,
-                      fecha_programada_inicio: checked ? "" : formData.fecha_programada_inicio,
-                      fecha_programada_fin: checked ? "" : formData.fecha_programada_fin,
-                    });
-                  }}
-
-
+                  {...register("enviar_inmediato")}
                   className="text-[#01D69D] focus:ring-[#01D69D] rounded"
                 />
                 <span className="flex items-center gap-2 text-sm font-medium text-gray-700">
@@ -289,29 +268,37 @@ const FormModalCampania: React.FC<FormModalCampaniaProps> = ({
                 </span>
               </label>
 
-
-              {!formData.enviar_inmediato && (
+              {!enviarInmediato && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Fecha de Inicio *</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Fecha de Inicio *
+                    </label>
                     <input
                       type="datetime-local"
-                      required
-                      value={formData.enviar_inmediato ? "" : formData.fecha_programada_inicio}
-                      onChange={e => setFormData({ ...formData, fecha_programada_inicio: e.target.value })}
+                      {...register("fecha_programada_inicio")}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#01D69D]"
                     />
+                    {errors.fecha_programada_inicio && (
+                      <p className="text-xs text-red-600 mt-1">
+                        {errors.fecha_programada_inicio.message}
+                      </p>
+                    )}
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Fecha de Fin (opcional)</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Fecha de Fin (opcional)
+                    </label>
                     <input
                       type="datetime-local"
-                      value={formData.enviar_inmediato ? "" : formData.fecha_programada_fin}
-                      onChange={e =>
-                        setFormData({ ...formData, fecha_programada_fin: e.target.value })
-                      }
+                      {...register("fecha_programada_fin")}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#01D69D]"
                     />
+                    {errors.fecha_programada_fin && (
+                      <p className="text-xs text-red-600 mt-1">
+                        {errors.fecha_programada_fin.message}
+                      </p>
+                    )}
                   </div>
                 </div>
               )}
@@ -321,52 +308,55 @@ const FormModalCampania: React.FC<FormModalCampaniaProps> = ({
             <div className="bg-blue-50 rounded-lg p-4 border border-blue-200">
               <h4 className="text-sm font-semibold text-blue-800 mb-2">Resumen</h4>
               <div className="space-y-2 text-sm">
-                <div className="flex justify-between"><span className="text-gray-600">Contactos:</span><span className="font-medium">{obtenerFuenteContactos()}</span></div>
-                <div className="flex justify-between"><span className="text-gray-600">Programación:</span>
+                <div className="flex justify-between">
+                  <span className="text-gray-600">Contactos:</span>
+                  <span className="font-medium">{obtenerFuenteContactos()}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-gray-600">Programación:</span>
                   <span className="font-medium">
-                    {formData.enviar_inmediato
+                    {enviarInmediato
                       ? "Inmediato"
-                      : formData.fecha_programada_inicio
-                        ? new Date(formData.fecha_programada_inicio).toLocaleString()
+                      : fechaInicio
+                        ? new Date(fechaInicio).toLocaleString()
                         : "No definida"}
                   </span>
-
                 </div>
-                <div className="flex justify-between"><span className="text-gray-600">Plantilla:</span><span className="font-medium">{plantillaSeleccionada?.nombre || 'Ninguna'}</span></div>
+                <div className="flex justify-between">
+                  <span className="text-gray-600">Plantilla:</span>
+                  <span className="font-medium">{plantillaSeleccionada?.nombre || "Ninguna"}</span>
+                </div>
               </div>
             </div>
 
             {/* Botones */}
             <div className="flex gap-3 pt-6 border-t border-gray-200">
-              <button type="button" onClick={onCancel} className="flex-1 px-4 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 font-medium transition-all">
+              <button
+                type="button"
+                onClick={onCancel}
+                className="flex-1 px-4 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 font-medium transition-all"
+              >
                 Cancelar
               </button>
               <button
                 type="submit"
-                disabled={
-                  loading ||
-                  !formData.nombre ||
-                  !formData.plantilla_id ||
-                  (formData.tipo_fuente === "lista"
-                    ? !formData.lista_contactos_id
-                    : !formData.segmento_id)
-                }
+                disabled={loading}
                 className="flex items-center justify-center gap-2 px-4 py-3 bg-[#01D69D] text-white rounded-lg hover:bg-[#00c38a] disabled:opacity-50 disabled:cursor-not-allowed font-medium transition-all"
               >
                 {loading ? (
                   <Loader2 className="h-5 w-5 animate-spin" />
+                ) : isEditing ? (
+                  "Actualizar"
                 ) : (
-                  isEditing ? "Actualizar" : "Crear"
+                  "Crear"
                 )}{" "}
                 Campaña
               </button>
-
             </div>
           </form>
         </div>
 
-        {/* Preview - solo visible en desktop y si está activado */}
-        {formData.mostrar_preview && plantillaSeleccionada && (
+        {mostrarPreview && plantillaSeleccionada && (
           <div className="hidden lg:block lg:w-1/2 border-l border-gray-200 overflow-y-auto bg-gray-50">
             <PreviewCampania plantillaSeleccionada={plantillaSeleccionada} />
           </div>

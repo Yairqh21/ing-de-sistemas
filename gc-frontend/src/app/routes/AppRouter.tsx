@@ -1,8 +1,8 @@
 import { Routes, Route, Navigate } from "react-router-dom";
-import Login from "@/features/auth/pages/Login";
 import { ProtectedRoute } from "./ProtectedRoute";
 import { GuestRoute } from "./GuestRoute";
 import AdminLayout from "../layout/AdminLayout";
+import SignIn from "@/features/auth/pages/SignIn";
 
 const AppRoutes = () => {
   return (
@@ -12,7 +12,7 @@ const AppRoutes = () => {
         path="/auth/login"
         element={
           <GuestRoute>
-            <Login />
+            <SignIn />
           </GuestRoute>
         }
       />
@@ -20,7 +20,7 @@ const AppRoutes = () => {
         path="/login"
         element={
           <GuestRoute>
-            <Login />
+            <SignIn />
           </GuestRoute>
         }
       />

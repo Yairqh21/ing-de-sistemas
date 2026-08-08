@@ -1,49 +1,47 @@
 import type { Campania } from "../interfaces";
-import type { ApiResponse, CampaniasFilterParams } from "../interfaces/ApiResponse";
+import type { ApiResponse, ApiSingleResponse, CampaniasFilterParams } from "../interfaces/ApiResponse";
 import apiClient from "./api/apiClient";
 
-// Servicio para Campañas
+const limpiarParams = (params?: Record<string, any>) => {
+  if (!params) return {};
+  return Object.fromEntries(
+    Object.entries(params).filter(([, v]) => v !== undefined && v !== "")
+  );
+};
+
 export const campaniasService = {
-  /**
-   * Get all campaings with optional filter params
-   *
-   * @param {CampaniasFilterParams} [params] - Optional filter params
-   * @returns {Promise<any>} - Promise with response data
-   */
-  getAll: async (params?: {
-    search?: string;
-    estado?: string;
-    per_page?: number;
-    page?: number;
-    sort?: string;
-    order?: string;
-  }) => {
-    // Filtrar parámetros que sean undefined o string vacío
-    const filteredParams: Record<string, any> = {};
+  // Lista paginada -> ApiResponse<Campania> => data: Campania[]
+  getAll: (params?: Partial<CampaniasFilterParams>) =>
+    apiClient
+      .get<ApiResponse<Campania>>("/campanias", { params: limpiarParams(params) })
+      .then((r) => r.data),
 
-    if (params) {
-      Object.entries(params).forEach(([key, value]) => {
-        if (value !== undefined && value !== "") {
-          filteredParams[key] = value;
-        }
-      });
-    }
+  // Objeto único -> ApiSingleResponse<Campania> => data: Campania
+  getById: (id: number) =>
+    apiClient.get<ApiSingleResponse<Campania>>(`/campanias/${id}`).then((r) => r.data),
 
-    const response = await apiClient.get("/campanias", { params: filteredParams });
-    return response.data;
-  },
-
-  getById: (id: number) => apiClient.get(`/campanias/${id}`),
   create: (data: Omit<Campania, "id" | "created_at" | "updated_at">) =>
-    apiClient.post("/campanias", data),
-  update: (id: number, data: Partial<Campania>) => apiClient.put(`/campanias/${id}`, data),
-  delete: (id: number) => apiClient.delete(`/campanias/${id}`),
+    apiClient.post<ApiSingleResponse<Campania>>("/campanias", data).then((r) => r.data),
+
+  update: (id: number, data: Partial<Campania>) =>
+    apiClient.put<ApiSingleResponse<Campania>>(`/campanias/${id}`, data).then((r) => r.data),
+
+  delete: (id: number) => apiClient.delete(`/campanias/${id}`).then((r) => r.data),
+
   cambiarEstado: (id: number, estado: Campania["estado"]) =>
-    apiClient.patch(`/campanias/${id}/estado`, { estado }),
-  getMetricas: (id: number) => apiClient.get(`/campanias/${id}/metricas`),
-  iniciar: (id: number) => apiClient.post(`/campanias/${id}/iniciar`),
-  pausar: (id: number) => apiClient.post(`/campanias/${id}/pausar`),
-  reanudar: (id: number) => apiClient.post(`/campanias/${id}/reanudar`),
-  cancelar: (id: number) => apiClient.post(`/campanias/${id}/cancelar`),
-  enviarTest: (id: number) => apiClient.post(`campanias/${id}/enviartest`),
+    apiClient
+      .patch<ApiSingleResponse<Campania>>(`/campanias/${id}/estado`, { estado })
+      .then((r) => r.data),
+
+  getMetricas: (id: number) => apiClient.get(`/campanias/${id}/metricas`).then((r) => r.data),
+
+  iniciar: (id: number) =>
+    apiClient.post<ApiSingleResponse<Campania>>(`/campanias/${id}/iniciar`).then((r) => r.data),
+  pausar: (id: number) =>
+    apiClient.post<ApiSingleResponse<Campania>>(`/campanias/${id}/pausar`).then((r) => r.data),
+  reanudar: (id: number) =>
+    apiClient.post<ApiSingleResponse<Campania>>(`/campanias/${id}/reanudar`).then((r) => r.data),
+  cancelar: (id: number) =>
+    apiClient.post<ApiSingleResponse<Campania>>(`/campanias/${id}/cancelar`).then((r) => r.data),
+  enviarTest: (id: number) => apiClient.post(`/campanias/${id}/enviartest`).then((r) => r.data),
 };

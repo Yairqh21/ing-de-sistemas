@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { getEstadoColor, getEstadoIcon } from '../utils/getEstadoIcon';
 import { campaniasService } from '@/services/campaniasService';
 import { notify } from '@/utils/notify';
-import { getAccionesDisponibles } from '../hooks/getAccioneDisponibles';
+import { getAccionesDisponibles } from '../utils/getAccioneDisponibles';
 import CardCampaniasSkeleton from './ui/CardCampaniasSkeleton';
 
 interface CardCampaniasProps {

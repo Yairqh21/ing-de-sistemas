@@ -1,22 +1,28 @@
-import type { ApiResponse, PlantillasFilterParams } from "@/interfaces/ApiResponse";
+// services/plantillaService.ts
+import type { ApiResponse, ApiSingleResponse, PlantillasFilterParams } from "@/interfaces/ApiResponse";
 import type { Plantilla, PlantillaFormData } from "@/interfaces";
 import apiClient from "./api/apiClient";
 
 export const plantillasService = {
   getAll: async (params?: PlantillasFilterParams): Promise<ApiResponse<Plantilla>> => {
     const res = await apiClient.get("/plantillas", { params });
-
-    // console.log({ responseDebug: res.data });
-
     return res.data;
   },
 
-  getById: (id: number) => apiClient.get(`/plantillas/${id}`),
+  getById: async (id: number): Promise<ApiSingleResponse<Plantilla>> => {
+    const res = await apiClient.get(`/plantillas/${id}`);
+    return res.data;
+  },
 
-  create: (data: PlantillaFormData) => apiClient.post("/plantillas", data),
+  create: async (data: PlantillaFormData): Promise<ApiSingleResponse<Plantilla>> => {
+    const res = await apiClient.post("/plantillas", data);
+    return res.data;
+  },
 
-  update: (id: number, data: Partial<PlantillaFormData>) =>
-    apiClient.put(`/plantillas/${id}`, data),
+  update: async (id: number, data: Partial<PlantillaFormData>): Promise<ApiSingleResponse<Plantilla>> => {
+    const res = await apiClient.put(`/plantillas/${id}`, data);
+    return res.data;
+  },
 
   delete: (id: number) => apiClient.delete(`/plantillas/${id}`),
 
@@ -28,3 +34,4 @@ export const plantillasService = {
   cambiarEstado: (id: number, estado: Plantilla["estado"]) =>
     apiClient.patch(`/plantillas/${id}/estado`, { estado }),
 };
+

@@ -99,7 +99,7 @@ const PaginacionPage: React.FC<PaginacionPageProps> = ({
               disabled={page === '...'}
               className={`px-3 py-2 min-w-[40px] border text-sm rounded-lg transition-colors ${
                 currentPage === page
-                  ? "bg-[#01D69D] text-white border-[#01D69D]"
+                  ? "bg-primary text-white border-primary"
                   : page === '...'
                   ? "cursor-default text-gray-400 border-transparent"
                   : "border-gray-300 text-gray-700 hover:bg-gray-50"

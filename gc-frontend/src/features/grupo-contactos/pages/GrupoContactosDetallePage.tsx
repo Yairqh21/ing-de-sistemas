@@ -6,6 +6,7 @@ import { Users, Plus, Trash2, Mail, MapPin, User, ChevronLeft, Phone } from 'luc
 import { confirmToast } from '@/components/ui/ConfirmToast';
 import { notify } from '@/utils/notify';
 import ModalAgregarContactos from '../components/ModalAgregarContactos';
+import { LoaderInternal } from '@/components/common/Loaders/LoaderInternal';
 
 const GrupoContactosDetallePage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -121,7 +122,7 @@ const GrupoContactosDetallePage: React.FC = () => {
   if (loading && !lista) {
     return (
       <div className="flex justify-center items-center h-64">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+        <LoaderInternal/>
       </div>
     );
   }

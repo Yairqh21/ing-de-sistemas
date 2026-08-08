@@ -1,26 +1,24 @@
 import type { ListaContactos } from "../interfaces";
-import type { ListasContactosFilterParams, ApiResponse } from "@/interfaces/ApiResponse";
+import type { ListasContactosFilterParams, ApiResponse, ApiSingleResponse } from "@/interfaces/ApiResponse";
 import apiClient from "./api/apiClient";
 
 export const listasService = {
   getAll: async (params?: ListasContactosFilterParams): Promise<ApiResponse<ListaContactos>> => {
     const res = await apiClient.get("/listas-contactos", { params });
-    // console.log({ dataDebug: res.data });
     return res.data;
   },
 
-  getById: async (id: number) => {
+  getById: async (id: number): Promise<ApiSingleResponse<ListaContactos>> => {
     const res = await apiClient.get(`/listas-contactos/${id}`);
-    console.log("detalle en eservicio", res.data);
     return res.data;
   },
 
-  create: async (data: Pick<ListaContactos, "nombre" | "descripcion">) => {
+  create: async (data: Pick<ListaContactos, "nombre" | "descripcion">): Promise<ApiSingleResponse<ListaContactos>> => {
     const res = await apiClient.post("/listas-contactos", data);
     return res.data;
   },
 
-  update: async (id: number, data: Partial<ListaContactos>) => {
+  update: async (id: number, data: Partial<ListaContactos>): Promise<ApiSingleResponse<ListaContactos>> => {
     const res = await apiClient.put(`/listas-contactos/${id}`, data);
     return res.data;
   },

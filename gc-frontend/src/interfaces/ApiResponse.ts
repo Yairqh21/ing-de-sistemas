@@ -2,7 +2,21 @@ export interface ApiResponse<T> {
   success: boolean;
   data: T[];
   meta: Meta;
-  //links: Links;
+}
+
+export interface ApiSingleResponse<T> {
+  success: boolean;
+  data: T;
+  message?: string;
+}
+
+export interface Meta {
+  current_page: number;
+  last_page: number;
+  per_page: number;
+  total: number;
+  from: number | null;
+  to: number | null;
 }
 
 // export interface Links {
@@ -21,11 +35,14 @@ export interface Meta {
   to: number | null;
 }
 
+// interfaces/ApiResponse.ts
 export interface CampaniasFilterParams {
   search?: string;
   estado?: string;
   per_page: number;
   page: number;
+  sort?: string;
+  order?: "asc" | "desc";
 }
 
 export interface ContactosFilterParams {

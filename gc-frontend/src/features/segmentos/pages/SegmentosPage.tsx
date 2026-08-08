@@ -11,6 +11,7 @@ import DetalleSegmento from '../components/DetalleSegmento';
 import PaginacionPerPage from '@/components/common/PaginacionPerPage';
 import PaginacionPage from '@/components/common/PaginacionPage';
 import SkeletonTable from '@/components/ui/SkeletonTable';
+import { LoaderInternal } from '@/components/common/Loaders/LoaderInternal';
 
 const SegmentosPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -190,7 +191,7 @@ const SegmentosPage: React.FC = () => {
   if (loading && !segmentos.length && !segmentoSeleccionado) {
     return (
       <div className="flex justify-center items-center h-64">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#01D69D]"></div>
+       <LoaderInternal/>
       </div>
     );
   }

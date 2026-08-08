@@ -3,9 +3,7 @@ import { Edit, Mail, Trash2, Users } from "lucide-react";
 import React from "react";
 import { Link } from "react-router-dom";
 import { getEstadoColor, getEstadoIcon } from "../utils/getEstadoIcon";
-import { campaniasService } from "@/services/campaniasService";
-import { notify } from "@/utils/notify";
-import { getAccionesDisponibles } from "../hooks/getAccioneDisponibles";
+import { getAccionesDisponibles } from "../utils/getAccioneDisponibles";
 import { TableSkeleton } from "./ui/TableSkeleton";
 
 interface TablaCampaniasProps {

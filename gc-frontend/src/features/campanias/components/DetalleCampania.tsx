@@ -1,7 +1,11 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-import React, { useState, useEffect } from "react";
+// features/campanias/pages/DetalleCampania.tsx
+import React, { useState } from "react";
 import type { Campania } from "../../../interfaces";
-import { campaniasService } from "../../../services/campaniasService";
+import {
+  useMetricasCampania,
+  useGraficasCampania,
+  useEnviosPorDia,
+} from "../hooks/useCampanias";
 import {
   ArrowLeft,
   Mail,
@@ -21,8 +25,6 @@ import {
 import {
   BarChart,
   Bar,
-  LineChart,
-  Line,
   PieChart,
   Pie,
   Cell,
@@ -33,53 +35,19 @@ import {
   Legend,
   ResponsiveContainer,
 } from "recharts";
-import reporteService from "@/features/dashboard/service/reporte.service";
 import SeccionContactos from "../components/SeccionContactos";
 
 interface CampaniaDetailProps {
   campania: Campania;
-  onCambiarEstado: (campañaId: number, estado: Campania["estado"]) => void;
+  onCambiarEstado: (campañaId: number, accion: string) => void;
   onBack: () => void;
 }
 
-interface ContactoClicDetalle {
-  contacto_id: number;
-  url_original: string;
-  fecha_click: string;
-}
-
-interface ContactoMetrica {
-  id: number;
-  nombre: string;
-  apellido: string;
-  correo: string;
-  estado: string;
-  fecha_envio: string;
-  fecha_apertura: string | null;
-  fecha_primer_click: string | null;
-  total_clics: number;
-}
-
-interface Metricas {
-  emails_enviados: number;
-  aperturas: number;
-  clics: number;
-  rebotes: number;
-  quejas: number;
-  tasa_apertura: number;
-  tasa_clics: number;
-  tasa_rebotes: number;
-  contactos: ContactoMetrica[];
-  clics_detalle: Record<string, ContactoClicDetalle[]>;
-}
-
-const DetalleCampaniaPage: React.FC<CampaniaDetailProps> = ({
+const DetalleCampania: React.FC<CampaniaDetailProps> = ({
   campania,
   onCambiarEstado,
   onBack,
 }) => {
-  const [metricas, setMetricas] = useState<Metricas | null>(null);
-  const [loadingMetricas, setLoadingMetricas] = useState(false);
   const [showConfig, setShowConfig] = useState(false);
 
   const hoy = new Date().toISOString().split("T")[0];
@@ -89,60 +57,17 @@ const DetalleCampaniaPage: React.FC<CampaniaDetailProps> = ({
 
   const [desde, setDesde] = useState<string>(primerDiaMes);
   const [hasta, setHasta] = useState<string>(hoy);
-  const [loadingEnviosDia, setLoadingEnviosDia] = useState(false);
-  const [enviosPorDia, setEnviosPorDia] = useState<any[]>([]);
 
-  useEffect(() => {
-    const cargar = async () => {
-      setLoadingEnviosDia(true);
-      try {
-        const data = await reporteService.obtenerGraficasCampania(campania.id, desde, hasta);
-        setEnviosPorDia(data.enviosPorDia);
-      } finally {
-        setLoadingEnviosDia(false);
-      }
-    };
-    cargar();
-  }, [desde, hasta, campania.id]);
+  const { data: metricasRes, isLoading: loadingMetricas } = useMetricasCampania(campania.id);
+  const metricas = metricasRes?.data?.data ?? null;
 
-  useEffect(() => {
-    cargarMetricas();
-  }, [campania.id]);
+  const { data: graficas, isLoading: loadingGraficas } = useGraficasCampania(campania.id);
 
-  const cargarMetricas = async () => {
-    try {
-      setLoadingMetricas(true);
-      const response = await campaniasService.getMetricas(campania.id);
-      console.log(response.data.data, "datos de las metricas");
-      setMetricas(response.data.data);
-    } catch (error) {
-      console.error("Error cargando métricas:", error);
-    } finally {
-      setLoadingMetricas(false);
-    }
-  };
-
-  const [graficas, setGraficas] = useState<any>(null);
-  const [loadingGraficas, setLoadingGraficas] = useState(false);
-
-  useEffect(() => {
-    const cargarGraficas = async () => {
-      setLoadingGraficas(true);
-      try {
-        const data = await reporteService.obtenerGraficasCampania(campania.id);
-        setGraficas(data);
-      } catch (e) {
-        console.error("Error cargando gráficas:", e);
-      } finally {
-        setLoadingGraficas(false);
-      }
-    };
-    cargarGraficas();
-  }, [campania.id]);
-
-  useEffect(() => {
-    console.log({ debugData: metricas });
-  }, [metricas]);
+  const { data: enviosPorDia = [], isLoading: loadingEnviosDia } = useEnviosPorDia(
+    campania.id,
+    desde,
+    hasta,
+  );
 
   const getEstadoColor = (estado: string) => {
     switch (estado) {
@@ -181,7 +106,7 @@ const DetalleCampaniaPage: React.FC<CampaniaDetailProps> = ({
   const getAccionesDisponibles = () => {
     const acciones: Array<{
       label: string;
-      estado: Campania["estado"];
+      accion: string;
       color: string;
       icon: React.ReactNode;
     }> = [];
@@ -189,33 +114,33 @@ const DetalleCampaniaPage: React.FC<CampaniaDetailProps> = ({
     if (campania.estado === "programada") {
       acciones.push({
         label: "Iniciar",
-        estado: "en_proceso",
+        accion: "iniciar",
         color: "bg-[#01D69D] hover:bg-[#00c38a]",
         icon: <PlayCircle className="w-4 h-4" />,
       });
       acciones.push({
         label: "Cancelar",
-        estado: "cancelada",
+        accion: "cancelar",
         color: "bg-[#FB7185] hover:bg-[#f96578]",
         icon: <XCircle className="w-4 h-4" />,
       });
     } else if (campania.estado === "en_proceso") {
       acciones.push({
         label: "Pausar",
-        estado: "pausada",
+        accion: "pausar",
         color: "bg-[#FDBA74] hover:bg-[#fcb35b]",
         icon: <PauseCircle className="w-4 h-4" />,
       });
       acciones.push({
         label: "Completar",
-        estado: "completada",
+        accion: "completar",
         color: "bg-[#38BDF8] hover:bg-[#28b1f3]",
         icon: <CheckCircle className="w-4 h-4" />,
       });
     } else if (campania.estado === "pausada") {
       acciones.push({
         label: "Reanudar",
-        estado: "en_proceso",
+        accion: "reanudar",
         color: "bg-[#01D69D] hover:bg-[#00c38a]",
         icon: <PlayCircle className="w-4 h-4" />,
       });
@@ -355,7 +280,6 @@ const DetalleCampaniaPage: React.FC<CampaniaDetailProps> = ({
               <div className="text-center p-3 bg-[#F9FAFB] rounded-lg border border-[#F3F4F6]">
                 <div className="text-lg font-bold text-[#01D69D]">{metricas.clics ?? 0}</div>
                 <div className="text-xs text-[#6B7280] mt-1"> Clics</div>
-                {/* <div className="text-[10px] text-[#9CA3AF] mt-1">{metricas.clics ?? 0} clics</div> */}
               </div>
               <div className="text-center p-3 bg-[#F9FAFB] rounded-lg border border-[#F3F4F6]">
                 <div className="text-lg font-bold text-[#FB7185]">
@@ -381,203 +305,6 @@ const DetalleCampaniaPage: React.FC<CampaniaDetailProps> = ({
       </div>
 
       {/* Gráficas de la Campaña */}
-      {/* <div className="bg-white rounded-lg border border-[#F3F4F6] overflow-hidden">
-        <div className="p-4 border-b border-[#F3F4F6]">
-          <div className="flex items-center gap-2">
-            <BarChart3 className="w-5 h-5 text-[#1F2933]" />
-            <h2 className="text-sm font-semibold text-[#1F2933]">Análisis Gráfico</h2>
-          </div>
-        </div>
-
-        {loadingGraficas ? (
-          <div className="flex justify-center py-12">
-            <div className="w-6 h-6 border-2 border-[#01D69D] border-t-transparent rounded-full animate-spin"></div>
-          </div>
-        ) : graficas ? (
-          <div className="p-4 grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div>
-              <p className="text-xs font-semibold text-[#6B7280] mb-3">
-                Actividad de Envíos por Día
-              </p>
-              <div className="h-60">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={graficas.enviosPorDia}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" />
-                    <XAxis dataKey="dia" stroke="#6B7280" tick={{ fontSize: 11 }} />
-                    <YAxis stroke="#6B7280" tick={{ fontSize: 11 }} />
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: "#1F2933",
-                        border: "none",
-                        borderRadius: "8px",
-                        color: "white",
-                        fontSize: 12,
-                      }}
-                    />
-                    <Legend wrapperStyle={{ fontSize: 11 }} />
-                    <Bar dataKey="enviados" fill="#01D69D" name="Enviados" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="abiertos" fill="#38BDF8" name="Abiertos" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="clics" fill="#FACC15" name="Clics" radius={[4, 4, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-
-            <div>
-              <p className="text-xs font-semibold text-[#6B7280] mb-3">Tendencia Mensual</p>
-              <div className="h-60">
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={graficas.tendenciaMensual}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" />
-                    <XAxis dataKey="mes" stroke="#6B7280" tick={{ fontSize: 11 }} />
-                    <YAxis stroke="#6B7280" tick={{ fontSize: 11 }} />
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: "#1F2933",
-                        border: "none",
-                        borderRadius: "8px",
-                        color: "white",
-                        fontSize: 12,
-                      }}
-                    />
-                    <Legend wrapperStyle={{ fontSize: 11 }} />
-                    <Line
-                      type="linear" // 👈 cambia "monotone" por "linear"
-                      dataKey="enviados"
-                      stroke="#01D69D"
-                      strokeWidth={2}
-                      name="Enviados"
-                      dot={{ r: 4, fill: "#01D69D", strokeWidth: 0 }}
-                      activeDot={{ r: 6 }}
-                      connectNulls={true} // 👈 conecta aunque haya nulls
-                    />
-                    <Line
-                      type="linear"
-                      dataKey="aperturas"
-                      stroke="#38BDF8"
-                      strokeWidth={2}
-                      name="Aperturas"
-                      dot={{ r: 4, fill: "#38BDF8", strokeWidth: 0 }}
-                      activeDot={{ r: 6 }}
-                      connectNulls={true}
-                    />
-                    <Line
-                      type="linear"
-                      dataKey="clics"
-                      stroke="#FACC15"
-                      strokeWidth={2}
-                      name="Clics"
-                      dot={{ r: 4, fill: "#FACC15", strokeWidth: 0 }}
-                      activeDot={{ r: 6 }}
-                      connectNulls={true}
-                    />
-                  </LineChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-
-            <div>
-              <p className="text-xs font-semibold text-[#6B7280] mb-3">Rendimiento de la Campaña</p>
-              <div className="h-60">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={graficas.rendimiento} layout="vertical">
-                    <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" />
-                    <XAxis type="number" stroke="#6B7280" tick={{ fontSize: 11 }} />
-                    <YAxis
-                      type="category"
-                      dataKey="campaña"
-                      width={80}
-                      stroke="#6B7280"
-                      tick={{ fontSize: 11 }}
-                    />
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: "#1F2933",
-                        border: "none",
-                        borderRadius: "8px",
-                        color: "white",
-                        fontSize: 12,
-                      }}
-                      formatter={(value) => [`${value}%`]}
-                    />
-                    <Legend wrapperStyle={{ fontSize: 11 }} />
-                    <Bar
-                      dataKey="apertura"
-                      fill="#01D69D"
-                      name="Tasa Apertura (%)"
-                      radius={[0, 4, 4, 0]}
-                    />
-                    <Bar
-                      dataKey="clics"
-                      fill="#38BDF8"
-                      name="Tasa Clics (%)"
-                      radius={[0, 4, 4, 0]}
-                    />
-                    <Bar
-                      dataKey="rebotes"
-                      fill="#FB7185"
-                      name="Tasa Rebotes (%)"
-                      radius={[0, 4, 4, 0]}
-                    />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-
-            <div>
-              <p className="text-xs font-semibold text-[#6B7280] mb-3">
-                Distribución de Clics por Enlace
-              </p>
-              <div className="h-60">
-                {graficas.clicsPorEnlace.length === 0 ? (
-                  <div className="h-full flex items-center justify-center text-[#6B7280] text-xs">
-                    Sin datos de clics para esta campaña
-                  </div>
-                ) : (
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie
-                        data={graficas.clicsPorEnlace}
-                        cx="50%"
-                        cy="50%"
-                        outerRadius={70}
-                        dataKey="clics"
-                        nameKey="nombre"
-                        labelLine={false}
-                        label={({ nombre, porcentaje }: any) => `${nombre}: ${porcentaje}%`}
-                      >
-                        {graficas.clicsPorEnlace.map((_: any, index: number) => (
-                          <Cell
-                            key={index}
-                            fill={
-                              ["#01D69D", "#38BDF8", "#0FB9B1", "#FACC15", "#FB7185", "#C4B5FD"][
-                                index % 6
-                              ]
-                            }
-                          />
-                        ))}
-                      </Pie>
-                      <Tooltip
-                        formatter={(value) => [`${value} clics`, "Clics"]}
-                        contentStyle={{
-                          backgroundColor: "#1F2933",
-                          border: "none",
-                          borderRadius: "8px",
-                          color: "white",
-                          fontSize: 12,
-                        }}
-                      />
-                      <Legend wrapperStyle={{ fontSize: 11 }} />
-                    </PieChart>
-                  </ResponsiveContainer>
-                )}
-              </div>
-            </div>
-          </div>
-        ) : null}
-      </div> */}
-
-      {/* Gráficas de la Campaña */}
       <div className="bg-white rounded-lg border border-[#F3F4F6] overflow-hidden">
         <div className="p-4 border-b border-[#F3F4F6]">
           <div className="flex items-center gap-2">
@@ -592,7 +319,6 @@ const DetalleCampaniaPage: React.FC<CampaniaDetailProps> = ({
           </div>
         ) : graficas ? (
           <div className="p-4 space-y-6">
-            {/* FILA 1 — Rendimiento ocupa todo el ancho */}
             <div>
               <p className="text-xs font-semibold text-[#6B7280] mb-3">Rendimiento de la Campaña</p>
               <div className="h-48">
@@ -618,32 +344,15 @@ const DetalleCampaniaPage: React.FC<CampaniaDetailProps> = ({
                       formatter={(value) => [`${value}%`]}
                     />
                     <Legend wrapperStyle={{ fontSize: 11 }} />
-                    <Bar
-                      dataKey="apertura"
-                      fill="#01D69D"
-                      name="Tasa Apertura (%)"
-                      radius={[0, 4, 4, 0]}
-                    />
-                    <Bar
-                      dataKey="clics"
-                      fill="#38BDF8"
-                      name="Tasa Clics (%)"
-                      radius={[0, 4, 4, 0]}
-                    />
-                    <Bar
-                      dataKey="rebotes"
-                      fill="#FB7185"
-                      name="Tasa Rebotes (%)"
-                      radius={[0, 4, 4, 0]}
-                    />
+                    <Bar dataKey="apertura" fill="#01D69D" name="Tasa Apertura (%)" radius={[0, 4, 4, 0]} />
+                    <Bar dataKey="clics" fill="#38BDF8" name="Tasa Clics (%)" radius={[0, 4, 4, 0]} />
+                    <Bar dataKey="rebotes" fill="#FB7185" name="Tasa Rebotes (%)" radius={[0, 4, 4, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
             </div>
 
-            {/* FILA 2 — Clics por enlace + Actividad por día */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {/* Clics por Enlace */}
               <div>
                 <p className="text-xs font-semibold text-[#6B7280] mb-3">
                   Distribución de Clics por Enlace
@@ -694,7 +403,6 @@ const DetalleCampaniaPage: React.FC<CampaniaDetailProps> = ({
                 </div>
               </div>
 
-              {/* Actividad por Día con rango */}
               <div>
                 <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
                   <p className="text-xs font-semibold text-[#6B7280]">Actividad por Día</p>
@@ -739,18 +447,8 @@ const DetalleCampaniaPage: React.FC<CampaniaDetailProps> = ({
                           }}
                         />
                         <Legend wrapperStyle={{ fontSize: 11 }} />
-                        <Bar
-                          dataKey="enviados"
-                          fill="#01D69D"
-                          name="Enviados"
-                          radius={[4, 4, 0, 0]}
-                        />
-                        <Bar
-                          dataKey="abiertos"
-                          fill="#38BDF8"
-                          name="Abiertos"
-                          radius={[4, 4, 0, 0]}
-                        />
+                        <Bar dataKey="enviados" fill="#01D69D" name="Enviados" radius={[4, 4, 0, 0]} />
+                        <Bar dataKey="abiertos" fill="#38BDF8" name="Abiertos" radius={[4, 4, 0, 0]} />
                         <Bar dataKey="clics" fill="#FACC15" name="Clics" radius={[4, 4, 0, 0]} />
                       </BarChart>
                     </ResponsiveContainer>
@@ -762,138 +460,10 @@ const DetalleCampaniaPage: React.FC<CampaniaDetailProps> = ({
         ) : null}
       </div>
 
-      {/* {metricas && metricas.contactos && metricas.contactos.length > 0 && (
-        <div className="bg-white rounded-lg border border-[#F3F4F6] overflow-hidden">
-          <div className="p-4 border-b border-[#F3F4F6]">
-            <div className="flex items-center gap-2">
-              <Users className="w-5 h-5 text-[#1F2933]" />
-              <h2 className="text-sm font-semibold text-[#1F2933]">Contactos</h2>
-              <span className="text-xs text-[#6B7280] bg-[#F3F4F6] px-2 py-0.5 rounded-full">
-                {metricas.contactos.length}
-              </span>
-            </div>
-          </div>
-          <div className="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {metricas.contactos.map((contacto) => {
-              const clics = metricas.clics_detalle?.[contacto.id] ?? [];
-              const urlsUnicas = [...new Map(clics.map((c) => [c.url_original, c])).values()].slice(
-                0,
-                4,
-              );
-
-              return (
-                <div
-                  key={contacto.id}
-                  className="bg-[#F9FAFB] rounded-lg border border-[#F3F4F6] p-3 space-y-2.5"
-                >
-                  <div className="truncate text-xs font-semibold text-[#1F2933]">
-                    {contacto.correo}
-                  </div>
-                  <div className="text-[11px] text-[#6B7280]">
-                    {contacto.nombre} {contacto.apellido}
-                  </div>
-
-                  <div>
-                    <div className="text-[10px] text-[#9CA3AF] mb-2">Enlaces abiertos:</div>
-                    {urlsUnicas.length === 0 ? (
-                      <div className="text-[10px] text-[#9CA3AF] italic">Sin clics registrados</div>
-                    ) : (
-                      <div className="flex flex-col gap-1.5 w-full">
-                        {urlsUnicas.map((clic, idx) => (
-                          <a
-                            key={idx}
-                            href={clic.url_original}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            title={clic.url_original}
-                            className="flex items-center gap-1.5 text-[10px] text-[#38BDF8] hover:text-[#0FB9B1] transition-colors group"
-                          >
-                            <span className="w-1.5 h-1.5 rounded-full bg-[#38BDF8] shrink-0 group-hover:bg-[#0FB9B1] transition-colors"></span>
-                            <span className="truncate">{clic.url_original}</span>
-                          </a>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )} */}
-
-      {/* {metricas && metricas.contactos && metricas.contactos.length > 0 && (
-        <div className="bg-white rounded-lg border border-[#F3F4F6] overflow-hidden">
-          <div className="p-4 border-b border-[#F3F4F6]">
-            <div className="flex items-center gap-2">
-              <Users className="w-5 h-5 text-[#1F2933]" />
-              <h2 className="text-sm font-semibold text-[#1F2933]">Contactos</h2>
-              <span className="text-xs text-[#6B7280] bg-[#F3F4F6] px-2 py-0.5 rounded-full">
-                {metricas.contactos.length}
-              </span>
-            </div>
-          </div>
-          <div className="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
-            {metricas.contactos.map((contacto) => {
-              const clics = metricas.clics_detalle?.[contacto.id] ?? [];
-              const urlsUnicas = [...new Map(clics.map((c) => [c.url_original, c])).values()].slice(
-                0,
-                4,
-              );
-
-              return (
-                <div
-                  key={contacto.id}
-                  className="rounded-lg border p-3 space-y-2.5"
-                  style={{
-                    backgroundColor: contacto.fecha_apertura ? "#06D7A0" : "#F9FAFB",
-                    borderColor: contacto.fecha_apertura ? "#05c490" : "#F3F4F6",
-                  }}
-                >
-                  <div className="flex items-center gap-1.5 truncate">
-                    <Mail className="w-3.5 h-3.5 text-[#6B7280] shrink-0" />
-                    <span className="truncate text-sm font-semibold text-[#1F2933]">
-                      {contacto.correo}
-                    </span>
-                  </div>
-                  <div className="text-xs text-[#6B7280]">
-                    {contacto.nombre} {contacto.apellido}
-                  </div>
-
-                  <div>
-                    <div className="text-xs text-[#9CA3AF] mb-2">Enlaces abiertos:</div>
-                    {urlsUnicas.length === 0 ? (
-                      <div className="text-xs text-[#9CA3AF] italic">Sin clics registrados</div>
-                    ) : (
-                      <div className="flex flex-col gap-1.5 w-full">
-                        {urlsUnicas.map((clic, idx) => (
-                          <a
-                            key={idx}
-                            href={clic.url_original}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            title={clic.url_original}
-                            className="flex items-center gap-1.5 text-xs text-[#38BDF8] hover:text-[#0FB9B1] transition-colors group"
-                          >
-                            <span className="w-1.5 h-1.5 rounded-full bg-[#38BDF8] shrink-0 group-hover:bg-[#0FB9B1] transition-colors"></span>
-                            <span className="truncate">{clic.url_original}</span>
-                          </a>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )} */}
-
       {metricas && <SeccionContactos metricas={metricas} />}
 
       {/* Información de la Campaña */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {/* Información Básica */}
         <div className="bg-white rounded-lg border border-[#F3F4F6] overflow-hidden">
           <div className="p-4 border-b border-[#F3F4F6]">
             <div className="flex items-center gap-2">
@@ -924,7 +494,6 @@ const DetalleCampaniaPage: React.FC<CampaniaDetailProps> = ({
           </div>
         </div>
 
-        {/* Programación */}
         <div className="bg-white rounded-lg border border-[#F3F4F6] overflow-hidden">
           <div className="p-4 border-b border-[#F3F4F6]">
             <div className="flex items-center gap-2">
@@ -991,15 +560,7 @@ const DetalleCampaniaPage: React.FC<CampaniaDetailProps> = ({
               onClick={() => setShowConfig(!showConfig)}
               className="flex items-center gap-1.5 px-3 py-1.5 bg-[#F3F4F6] text-[#1F2933] rounded-lg hover:bg-[#E5E7EB] transition-colors text-xs font-medium"
             >
-              {showConfig ? (
-                <>
-                  <span>Ocultar</span>
-                </>
-              ) : (
-                <>
-                  <span>Ver Config</span>
-                </>
-              )}
+              <span>{showConfig ? "Ocultar" : "Ver Config"}</span>
             </button>
           </div>
         </div>
@@ -1062,21 +623,17 @@ const DetalleCampaniaPage: React.FC<CampaniaDetailProps> = ({
           {acciones.map((accion, index) => (
             <button
               key={index}
-              onClick={() => onCambiarEstado(campania.id, accion.estado)}
+              onClick={() => onCambiarEstado(campania.id, accion.accion)}
               className={`flex items-center gap-1.5 px-3 py-2 text-white rounded-lg transition-colors text-xs font-medium ${accion.color}`}
             >
               {accion.icon}
               {accion.label}
             </button>
           ))}
-          <button className="flex items-center gap-1.5 px-3 py-2 text-[#FB7185] border border-[#FB7185] rounded-lg hover:bg-[#FB7185]/10 transition-colors text-xs font-medium">
-            <XCircle className="w-4 h-4" />
-            Eliminar
-          </button>
         </div>
       </div>
     </div>
   );
 };
 
-export default DetalleCampaniaPage;
+export default DetalleCampania;
