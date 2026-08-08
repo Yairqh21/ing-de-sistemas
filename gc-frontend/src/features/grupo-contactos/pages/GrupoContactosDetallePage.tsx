@@ -242,7 +242,7 @@ const GrupoContactosDetallePage: React.FC = () => {
         <div className="overflow-x-auto">
           {loading ? (
             <div className="flex flex-col items-center justify-center py-12">
-              <div className="w-10 h-10 border-3 border-primary border-t-transparent rounded-full animate-spin mb-3"></div>
+              <LoaderInternal/>
               <p className="text-text-secondary">Cargando contactos...</p>
             </div>
           ) : contactos.length === 0 ? (

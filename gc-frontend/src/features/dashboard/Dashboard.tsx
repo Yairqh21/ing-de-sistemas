@@ -16,6 +16,7 @@ import {
   RendimientoCampaniasChart,
   ClicsPorEnlaceChart,
 } from "./components/DashboardCharts";
+import { LoaderInternal } from "@/components/common/Loaders/LoaderInternal";
 
 const iconMap = { Mail, MousePointer, Eye, AlertTriangle, Clock, TrendingUp, ChartNoAxesCombined, Users };
 
@@ -80,7 +81,7 @@ const Dashboard = () => {
     return (
       <div className="flex items-center justify-center h-96">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#01D69D] mx-auto"></div>
+          <LoaderInternal/>
           <p className="mt-4 text-[#6B7280]">Cargando datos del dashboard...</p>
         </div>
       </div>
