@@ -1,8 +1,10 @@
 import axios from "axios";
 
 const apiClient = axios.create({
+
   baseURL: "http://localhost:8000/api", //"http://localhost:8000/api",
   //baseURL: "https://apis.logosperu.com/api-desarrollo/masivos/public/api", //"http://localhost:8000/api",
+
   timeout: 30000,
   headers: {
     "Content-Type": "application/json",
