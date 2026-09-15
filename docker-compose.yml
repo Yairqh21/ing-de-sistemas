@@ -1,0 +1,50 @@
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: ./gc-backend
+      dockerfile: Dockerfile
+    container_name: gc_backend
+    ports:
+      - "8000:80"
+    environment:
+      - APP_ENV=local
+      - APP_DEBUG=true
+      - DB_CONNECTION=mysql
+      - DB_HOST=db
+      - DB_PORT=3306
+      - DB_DATABASE=bd_mailer
+      - DB_USERNAME=root
+      - DB_PASSWORD=secret
+    depends_on:
+      - db
+    volumes:
+      # Optional: uncomment if you want to mount local files to edit without rebuilding
+      # - ./gc-backend:/var/www/html
+      - /var/www/html/vendor
+      - /var/www/html/node_modules
+
+  frontend:
+    build:
+      context: ./gc-frontend
+      dockerfile: Dockerfile
+    container_name: gc_frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+
+  db:
+    image: mysql:8.0
+    container_name: gc_db
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_DATABASE: bd_mailer
+      MYSQL_ROOT_PASSWORD: secret
+    volumes:
+      - db_data:/var/lib/mysql
+
+volumes:
+  db_data:
