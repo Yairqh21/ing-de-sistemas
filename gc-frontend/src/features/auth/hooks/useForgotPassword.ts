@@ -12,7 +12,7 @@ export const useForgotPassword = () => {
 
   const handleChange = useCallback((e: React.ChangeEvent<HTMLInputElement>): void => {
     const { name, value } = e.target;
-    setFormData(prev => ({
+    setFormData((prev: ForgotPasswordFormData) => ({
       ...prev,
       [name]: value,
     }));

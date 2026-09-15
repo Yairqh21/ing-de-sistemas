@@ -30,7 +30,7 @@ const SegmentosPage: React.FC = () => {
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [itemsPerPage, setItemsPerPage] = useState<number>(10);
   
-  const [apiResponse, setApiResponse] = useState<ApiResponse<Segmento[]>>();
+  const [apiResponse, setApiResponse] = useState<ApiResponse<Segmento>>();
 
   // Cargar segmentos con filtros
   const cargarSegmentos = async (page = 1) => {
@@ -397,7 +397,7 @@ const SegmentosPage: React.FC = () => {
             onBack={handleBack}
             onEdit={() => handleEditSegmento(segmentoSeleccionado)}
             onDelete={() => handleDeleteSegmento(segmentoSeleccionado.id)}
-            onCambiarEstado={(estado) => handleCambiarEstado(segmentoSeleccionado.id, estado)}
+            onCambiarEstado={(estado: Segmento['estado']) => handleCambiarEstado(segmentoSeleccionado.id, estado)}
             onAplicarSegmento={() => handleAplicarSegmento(segmentoSeleccionado.id)}
           />
         )

@@ -39,3 +39,7 @@ export interface LoginFormData {
   password: string;
   rememberMe: boolean;
 }
+
+export interface ForgotPasswordFormData {
+  email: string;
+}

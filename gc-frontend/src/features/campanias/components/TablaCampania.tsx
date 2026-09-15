@@ -1,5 +1,5 @@
 import type { Campania } from "@/interfaces";
-import { Edit, Mail, Trash2, Users } from "lucide-react";
+import { Edit, Mail, Users } from "lucide-react";
 import React from "react";
 import { Link } from "react-router-dom";
 import { getEstadoColor, getEstadoIcon } from "../utils/getEstadoIcon";
@@ -17,11 +17,8 @@ const TablaCampanias: React.FC<TablaCampaniasProps> = ({
   loading,
   campanias,
   onCambiarEstado,
-  onEliminar,
 }) => {
-  const handleEliminarCampania = (id: number) => {
-    onEliminar?.(id);
-  };
+
 
   // const enviarTest = async (campania: Campania) => {
   //   try {

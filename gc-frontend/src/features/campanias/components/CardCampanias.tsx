@@ -1,9 +1,7 @@
 import type { Campania } from '@/interfaces';
-import { Edit, Mail, Trash2, Users, Calendar, BarChart3 } from 'lucide-react';
+import { Edit, Mail, Users, Calendar, BarChart3 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { getEstadoColor, getEstadoIcon } from '../utils/getEstadoIcon';
-import { campaniasService } from '@/services/campaniasService';
-import { notify } from '@/utils/notify';
 import { getAccionesDisponibles } from '../utils/getAccioneDisponibles';
 import CardCampaniasSkeleton from './ui/CardCampaniasSkeleton';
 
@@ -18,24 +16,7 @@ const CardCampanias: React.FC<CardCampaniasProps> = ({
   loading,
   campanias,
   onCambiarEstado,
-  onEliminar,
 }) => {
-  const handleEliminarCampania = (id: number) => {
-    if (onEliminar) {
-      onEliminar(id);
-    }
-  };
-
-  const enviarTest = async (campania: Campania) => {
-    try {
-      const response = await campaniasService.enviarTest(campania.id);
-      console.log('Respuesta envío test:', response.data);
-      notify('success', 'El correo de prueba fue enviado correctamente');
-    } catch (error) {
-      console.error('Error enviando test:', error);
-      notify('error', 'Error al enviar el correo de prueba');
-    }
-  };
 
 if (loading) {
   return <CardCampaniasSkeleton />;

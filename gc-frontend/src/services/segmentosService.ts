@@ -1,6 +1,6 @@
 // services/segmentosService.ts
 import type { ReglaSegmento, Segmento } from "../interfaces";
-import type { SegmentosFilterParams, ApiResponse } from "@/interfaces/ApiResponse";
+import type { SegmentosFilterParams, ApiResponse, ApiSingleResponse } from "@/interfaces/ApiResponse";
 import apiClient from "./api/apiClient";
 
 // Servicio para Segmentos
@@ -10,7 +10,7 @@ export const segmentosService = {
     return res.data;
   },
 
-  getById: async (id: number): Promise<ApiResponse<Segmento>> => {
+  getById: async (id: number): Promise<ApiSingleResponse<Segmento>> => {
     const res = await apiClient.get(`/segmentos/${id}`);
     return res.data;
   },

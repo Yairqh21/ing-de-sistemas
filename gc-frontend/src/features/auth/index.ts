@@ -2,7 +2,7 @@
 // export { default as LoginPage } from './pages/LoginPage';
 
 // Components
-export { LoginForm } from './components/LoginForm';
+// export { LoginForm } from './components/LoginForm';
 export { ForgotPasswordForm } from './components/ForgotPasswordForm';
 
 // Hooks

@@ -1,6 +1,5 @@
 import React from 'react';
 import type { Segmento } from '../../../interfaces';
-import { Link } from 'react-router-dom';
 import { Target, Edit, Trash2, Users, Filter, Calendar, Plus } from 'lucide-react';
 import { segmentosService } from '../../../services/segmentosService';
 import { notify } from '../../../utils/notify';
@@ -119,14 +118,14 @@ const TablaSegementos: React.FC<TablaSegementosProps> = ({ segmentos, onSegmento
               </td>
               <td className="px-6 py-4 whitespace-nowrap">
                 <div className="flex items-center space-x-2">
-                  <Link
-                    to={`/admin/segmentos/${segmento.id}`}
+                  <button
+                    onClick={() => onSegmentoSelect(segmento)}
                     className="inline-flex items-center p-2 text-gray-600 bg-gray-100 rounded-lg
                              hover:bg-purple-100 hover:text-purple-600 transition-all duration-200"
                     title="Ver detalle del segmento"
                   >
                     <Plus className="w-4 h-4" />
-                  </Link>
+                  </button>
                   <button
                     className="inline-flex items-center p-2 text-gray-600 bg-gray-100 rounded-lg
                              hover:bg-blue-100 hover:blue-red-600 transition-all duration-200"

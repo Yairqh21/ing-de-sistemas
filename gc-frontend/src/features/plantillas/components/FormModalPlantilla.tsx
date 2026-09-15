@@ -111,7 +111,6 @@ const FormModalPlantilla: React.FC<FormModalPlantillaProps> = ({
   const { ref: registerHtmlRef, ...htmlEditorField } = register("contenido_html");
 
   const contenidoHtml = watch("contenido_html");
-  const asuntoHtml = watch("asunto");
   const variablesArray = watch("variables_personalizadas");
 
   // Solo se recalcula cuando cambia el HTML o las variables, no en cada render del modal
@@ -305,6 +304,7 @@ const FormModalPlantilla: React.FC<FormModalPlantillaProps> = ({
             </button>
           </div>
         </div>
+        {/* @ts-ignore */}
         <form onSubmit={handleSubmit(onValidSubmit, onInvalidSubmit)} className="p-6">
           {/* Formulario básico (siempre visible) */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">

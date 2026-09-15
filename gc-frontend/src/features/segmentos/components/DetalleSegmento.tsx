@@ -6,9 +6,18 @@ import { ArrowLeft, Users, Filter, Calendar, Eye, EyeOff, CheckCircle, XCircle, 
 interface DetalleSegmentoProps {
   segmento: Segmento;
   onBack: () => void;
+  onEdit: () => void;
+  onDelete: () => Promise<void> | void;
+  onCambiarEstado: (estado: Segmento['estado']) => Promise<void> | void;
+  onAplicarSegmento: () => Promise<void> | void;
 }
 
-const DetalleSegmento: React.FC<DetalleSegmentoProps> = ({ segmento, onBack }) => {
+const DetalleSegmento: React.FC<DetalleSegmentoProps> = ({ 
+  segmento, 
+  onBack,
+  onEdit,
+  onAplicarSegmento
+}) => {
   const [contactos, setContactos] = useState<Contacto[]>([]);
   const [loading, setLoading] = useState(false);
   const [showReglas, setShowReglas] = useState(false);
@@ -359,10 +368,10 @@ const DetalleSegmento: React.FC<DetalleSegmentoProps> = ({ segmento, onBack }) =
 
       {/* Acciones */}
       <div className="flex justify-end gap-2">
-        <button className="px-4 py-2 text-[#1F2933] border border-[#E5E7EB] rounded-lg hover:bg-[#F9FAFB] transition-colors text-sm">
+        <button onClick={onEdit} className="px-4 py-2 text-[#1F2933] border border-[#E5E7EB] rounded-lg hover:bg-[#F9FAFB] transition-colors text-sm">
           Editar Segmento
         </button>
-        <button className="px-4 py-2 bg-[#01D69D] text-white rounded-lg hover:bg-[#00c38a] transition-colors text-sm font-medium">
+        <button onClick={onAplicarSegmento} className="px-4 py-2 bg-[#01D69D] text-white rounded-lg hover:bg-[#00c38a] transition-colors text-sm font-medium">
           Usar en Campaña
         </button>
       </div>
