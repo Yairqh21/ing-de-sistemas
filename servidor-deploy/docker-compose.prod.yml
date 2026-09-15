@@ -1,0 +1,52 @@
+services:
+  backend:
+    # Imagen pre-construida por GitHub Actions y subida a GHCR.
+    # NO se compila nada en el servidor.
+    image: ghcr.io/yairqh21/gc-backend:latest
+    container_name: gc_backend
+    restart: unless-stopped
+    env_file: .env             # lee el archivo .env que creas a mano en el servidor
+    expose:
+      - "80"                   # solo accesible internamente; Nginx/Caddy lo expone al mundo
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - app_net
+
+  frontend:
+    image: ghcr.io/yairqh21/gc-frontend:latest
+    container_name: gc_frontend
+    restart: unless-stopped
+    ports:
+      - "80:80"                # expone el frontend al mundo (cambia a 443 si usas HTTPS)
+    depends_on:
+      - backend
+    networks:
+      - app_net
+
+  db:
+    image: mysql:8.0
+    container_name: gc_db
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE}
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    # Puerto NO expuesto al host intencionalmente.
+    # Solo backend (en la misma red) puede conectarse.
+    networks:
+      - app_net
+
+networks:
+  app_net:
+    driver: bridge
+
+volumes:
+  db_data:
