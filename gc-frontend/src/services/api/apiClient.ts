@@ -3,12 +3,9 @@ import axios from "axios";
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
 
 const apiClient = axios.create({
-  baseURL: `${API_URL}/api`,
-  timeout: 15000, // 30s era demasiado; si tu backend responde bien esto sobra de margen
-  withCredentials: true, // envía/recibe la cookie de sesión httpOnly
-  withXSRFToken: true, // adjunta automáticamente el header X-XSRF-TOKEN
-  xsrfCookieName: "XSRF-TOKEN",
-  xsrfHeaderName: "X-XSRF-TOKEN",
+  // baseURL: "http://localhost:8000/api", //"http://localhost:8000/api",
+  baseURL: "https://apis.logosperu.com/api-desarrollo/masivos/public/api", //"http://localhost:8000/api",
+  timeout: 30000,
   headers: {
     "Content-Type": "application/json",
     Accept: "application/json",
