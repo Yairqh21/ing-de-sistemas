@@ -426,17 +426,69 @@ class CampaniaService
         }
 
         $totalEmails = 0;
-        //$i           = 0;
+        $mlService = app(\App\Services\ML\MLIntegrationService::class);
 
         // Procesar en lotes para mejor performance
         foreach ($contactos->chunk(self::BATCH_SIZE) as $chunk) {
             $emailsData = [];
+            
+            // 1. Preparar datos para predicción
+            $clientsData = [];
+            foreach ($chunk as $contacto) {
+                // Extraemos métricas demográficas de campos_personalizados o usamos defaults
+                $demo = $contacto->campos_personalizados['demografia'] ?? [];
+                $clientsData[] = [
+                    'client_id' => $contacto->id,
+                    'age' => $demo['age'] ?? 30,
+                    'job' => $demo['job'] ?? 'unknown',
+                    'marital' => $demo['marital'] ?? 'married',
+                    'education' => $demo['education'] ?? 'secondary',
+                    'default' => $demo['default'] ?? 'no',
+                    'balance' => $demo['balance'] ?? 0,
+                    'housing' => $demo['housing'] ?? 'no',
+                    'loan' => $demo['loan'] ?? 'no',
+                    'contact' => $demo['contact'] ?? 'unknown',
+                    'day' => $demo['day'] ?? 15,
+                    'month' => $demo['month'] ?? 'may',
+                    'duration' => $demo['duration'] ?? 100,
+                    'campaign' => $demo['campaign'] ?? 1,
+                    'pdays' => $demo['pdays'] ?? -1,
+                    'previous' => $demo['previous'] ?? 0,
+                    'poutcome' => $demo['poutcome'] ?? 'unknown',
+                ];
+            }
 
+            // 2. Llamar al microservicio ML para predecir
+            $predictions = [];
+            if (!empty($clientsData)) {
+                $response = $mlService->predictConversion($campania->id, $clientsData);
+                if (!empty($response['predictions'])) {
+                    foreach ($response['predictions'] as $pred) {
+                        $predictions[$pred['client_id']] = $pred;
+                    }
+                }
+            }
+
+            // 3. Crear Emails
             foreach ($chunk as $contacto) {
                 // Validar email antes de crear
                 if (!filter_var($contacto->correo, FILTER_VALIDATE_EMAIL)) {
                     Log::warning("Email inválido omitido: {$contacto->correo}");
                     continue;
+                }
+                
+                $estado = 'pendiente';
+                
+                // 4. Aplicar Filtro IA: Si sabemos que no convertirá y estamos seguros, omitimos el envío real
+                $pred = $predictions[$contacto->id] ?? null;
+                if ($pred) {
+                    // Guardar probabilidad en DB
+                    $contacto->update(['probabilidad_conversion_ia' => $pred['probability']]);
+
+                    // Si no va a convertir y la confianza es alta, marcamos como omitido para ahorrar costos
+                    if ($pred['will_convert'] === false && $pred['confidence'] === 'Alta') {
+                        $estado = 'omitido_ia'; 
+                    }
                 }
 
                 $emailsData[] = [
@@ -444,7 +496,7 @@ class CampaniaService
                     'batch_id' => $emailBatch->id,
                     'contacto_id' => $contacto->id,
                     'email_destinatario' => $contacto->correo,
-                    'estado' => 'pendiente',
+                    'estado' => $estado,
                     'intentos_envio' => 0,
                     'tracking_token' => bin2hex(random_bytes(32)),
                     'created_at' => now(),

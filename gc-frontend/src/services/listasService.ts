@@ -67,4 +67,19 @@ export const listasService = {
     const res = await apiClient.patch(`/listas-contactos/${id}/estado`, { estado });
     return res.data;
   },
+
+  /** Ejecuta segmentación Email-RFM sobre los contactos de la lista */
+  segmentar: async (id: number): Promise<{
+    success: boolean;
+    message: string;
+    data: {
+      total_contactos: number;
+      nuevos: number;
+      con_historial: number;
+      distribucion: Record<string, number>;
+    };
+  }> => {
+    const res = await apiClient.post(`/listas-contactos/${id}/segmentar`);
+    return res.data;
+  },
 };

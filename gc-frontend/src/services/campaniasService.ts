@@ -44,4 +44,38 @@ export const campaniasService = {
   cancelar: (id: number) =>
     apiClient.post<ApiSingleResponse<Campania>>(`/campanias/${id}/cancelar`).then((r) => r.data),
   enviarTest: (id: number) => apiClient.post(`/campanias/${id}/enviartest`).then((r) => r.data),
+  optimizarTexto: (segment_description: string, base_subject: string, base_html: string) =>
+    apiClient.post<{success: boolean; data: {optimized_subject: string, optimized_html: string}}>('/campanias/optimizar-texto', {
+      segment_description,
+      base_subject,
+      base_html
+    }).then((r) => r.data),
+
+  /** Ejecuta segmentación Email-RFM sobre los contactos de la campaña */
+  segmentar: (id: number) =>
+    apiClient.post<{
+      success: boolean;
+      message: string;
+      data: {
+        total_contactos: number;
+        nuevos: number;
+        con_historial: number;
+        distribucion: Record<string, number>;
+        segments: Array<{ client_id: number; segment_label: string; segment_id: number }>;
+      };
+    }>(`/campanias/${id}/segmentar`).then((r) => r.data),
+
+  /** Obtiene métricas IA (segmentos, score conversión, emails omitidos) de una campaña */
+  getMlInsights: (id: number) =>
+    apiClient.get<{
+      success: boolean;
+      data: {
+        segmentos: Record<string, number>;
+        score_promedio: number | null;
+        emails_omitidos_ia: number;
+        emails_enviados: number;
+        total_emails: number;
+        contactos_segmentados: number;
+      };
+    }>(`/campanias/${id}/ml-insights`).then((r) => r.data),
 };

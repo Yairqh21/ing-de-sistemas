@@ -29,7 +29,7 @@ class ContactoController extends Controller
             'term' => 'nullable|string|max:255',
             'orden' => 'nullable|in:updated_at,correo,nombre,estado',
             'direccion' => 'nullable|in:asc,desc',
-            'per_page' => 'nullable|integer|min:1|max:100',
+            'per_page' => 'nullable|integer|min:1|max:1000',
             'page' => 'nullable|integer|min:1',
         ]);
 

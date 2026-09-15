@@ -2,11 +2,12 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import type { ListaContactos, Contacto } from '../../../interfaces';
 import { listasService } from '../../../services/listasService';
-import { Users, Plus, Trash2, Mail, MapPin, User, ChevronLeft, Phone } from 'lucide-react';
+import { Users, Plus, Trash2, Mail, MapPin, User, ChevronLeft, Phone, BrainCircuit, Loader2 } from 'lucide-react';
 import { confirmToast } from '@/components/ui/ConfirmToast';
 import { notify } from '@/utils/notify';
 import ModalAgregarContactos from '../components/ModalAgregarContactos';
 import { LoaderInternal } from '@/components/common/Loaders/LoaderInternal';
+import PaginacionPage from '@/components/common/PaginacionPage';
 
 const GrupoContactosDetallePage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -18,6 +19,10 @@ const GrupoContactosDetallePage: React.FC = () => {
   const [selectedContactos, setSelectedContactos] = useState<number[]>([]);
   const [selectAll, setSelectAll] = useState(false);
   const [showAgregarModal, setShowAgregarModal] = useState(false);
+  const [segmentando, setSegmentando] = useState(false);
+  const [segmentResult, setSegmentResult] = useState<string | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 50;
 
   useEffect(() => {
     if (id) {
@@ -44,6 +49,28 @@ const GrupoContactosDetallePage: React.FC = () => {
     }
   };
 
+  const handleSegmentarConIA = async () => {
+    if (!lista) return;
+    setSegmentando(true);
+    setSegmentResult(null);
+    try {
+      const res = await listasService.segmentar(lista.id);
+      if (res.success) {
+        const dist = Object.entries(res.data.distribucion)
+          .map(([k, v]) => `${k}: ${v}`)
+          .join(' · ');
+        setSegmentResult(`✅ ${res.data.total_contactos} contactos analizados — ${dist}`);
+        notify('success', 'Segmentación completada con éxito');
+      } else {
+        notify('error', res.message ?? 'Error en segmentación');
+      }
+    } catch {
+      notify('error', 'Error conectando con el microservicio de IA. ¿Está activo en el puerto 9000?');
+    } finally {
+      setSegmentando(false);
+    }
+  };
+
   const handleBack = () => {
     navigate('/admin/listas');
   };
@@ -52,12 +79,17 @@ const GrupoContactosDetallePage: React.FC = () => {
     if (!lista) return;
 
     try {
-      await listasService.agregarContactos(lista.id, contactosIds);
+      const response = await listasService.agregarContactos(lista.id, contactosIds);
 
       // Recargar la lista para actualizar los contactos
       await cargarListaDetalle(lista.id);
       setShowAgregarModal(false);
-      notify("success", "Contactos agregados correctamente");
+
+      if (response.status_type === 'warning') {
+        notify("warning", response.message || "Los contactos ya estaban en la lista");
+      } else {
+        notify("success", response.message || "Contactos agregados correctamente");
+      }
     } catch (error: any) {
       console.error('Error agregando contactos:', error);
       notify("error", error.response?.data?.message || "Error al agregar contactos");
@@ -228,15 +260,47 @@ const GrupoContactosDetallePage: React.FC = () => {
               )}
             </div>
 
-            <button
-              onClick={() => setShowAgregarModal(true)}
-              className="flex items-center justify-center gap-2 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-hover transition-colors shadow-sm w-full md:w-auto"
-            >
-              <Plus className="w-4 h-4" />
-              <span className="font-medium">Agregar Contactos</span>
-            </button>
+            <div className="flex flex-col sm:flex-row items-center gap-2 w-full sm:w-auto">
+              <button
+                onClick={() => setShowAgregarModal(true)}
+                className="flex items-center justify-center gap-2 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-hover transition-colors shadow-sm w-full md:w-auto"
+              >
+                <Plus className="w-4 h-4" />
+                <span className="font-medium">Agregar Contactos</span>
+              </button>
+
+              {/* Botón Segmentar con IA */}
+              <button
+                onClick={handleSegmentarConIA}
+                disabled={segmentando || contactos.length === 0}
+                className="flex items-center justify-center gap-2 px-4 py-2 bg-[#01D69D] text-white rounded-lg hover:bg-emerald-500 disabled:opacity-60 disabled:cursor-not-allowed transition-colors shadow-sm w-full md:w-auto font-medium"
+                title="Clasifica los contactos en segmentos usando Inteligencia Artificial"
+              >
+                {segmentando
+                  ? <Loader2 className="w-4 h-4 animate-spin" />
+                  : <BrainCircuit className="w-4 h-4" />}
+                {segmentando ? 'Analizando...' : 'Segmentar con IA'}
+              </button>
+            </div>
           </div>
         </div>
+
+        {/* Banner de resultado de IA */}
+        {segmentResult && (
+          <div className="px-4 py-3 bg-emerald-50 border-b border-emerald-100 flex items-start gap-3">
+            <BrainCircuit className="w-5 h-5 text-emerald-600 mt-0.5 flex-shrink-0" />
+            <div className="flex-1">
+              <h4 className="text-sm font-semibold text-emerald-800">Análisis completado</h4>
+              <p className="text-sm text-emerald-700 mt-0.5">{segmentResult}</p>
+            </div>
+            <button 
+              onClick={() => setSegmentResult(null)}
+              className="text-emerald-600 hover:text-emerald-800 transition-colors"
+            >
+              ×
+            </button>
+          </div>
+        )}
 
         {/* Contenido */}
         <div className="overflow-x-auto">
@@ -288,7 +352,7 @@ const GrupoContactosDetallePage: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-border bg-surface">
-                {contactos.map((contacto) => (
+                {contactos.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage).map((contacto) => (
                   <tr
                     key={contacto.id}
                     className="hover:bg-border-light transition-colors"
@@ -353,6 +417,20 @@ const GrupoContactosDetallePage: React.FC = () => {
               </tbody>
             </table>
           )}
+          
+          {/* Paginación */}
+          {contactos.length > 0 && !loading && (
+            <div className="flex items-center justify-center p-4 border-t border-border bg-surface">
+              <PaginacionPage
+                startIndex={(currentPage - 1) * itemsPerPage}
+                itemsPerPage={itemsPerPage}
+                totalItems={contactos.length}
+                currentPage={currentPage}
+                totalPages={Math.ceil(contactos.length / itemsPerPage)}
+                setCurrentPage={setCurrentPage}
+              />
+            </div>
+          )}
         </div>
 
         {/* Footer con estadísticas */}
@@ -360,7 +438,7 @@ const GrupoContactosDetallePage: React.FC = () => {
           <div className="px-4 py-2.5 border-t border-border bg-border-light">
             <div className="flex items-center justify-between">
               <div className="text-sm text-text-secondary">
-                Mostrando <span className="font-medium text-text">{contactos.length}</span> contactos
+                Total de contactos: <span className="font-medium text-text">{contactos.length}</span>
                 {selectedContactos.length > 0 && (
                   <span className="ml-3">
                     · <span className="font-medium text-primary">{selectedContactos.length}</span> seleccionados

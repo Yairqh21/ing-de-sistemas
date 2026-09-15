@@ -2,10 +2,15 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ListaContactoRequest;
+use App\Models\Contacto;
 use App\Models\ListaContacto;
 use App\Services\ListaContactoService;
+use App\Services\ML\MLIntegrationService;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class ListaContactoController extends Controller
 {
@@ -154,12 +159,24 @@ class ListaContactoController extends Controller
                 'contactos.*' => 'exists:contactos,id',
             ]);
 
-            $lista = $this->listaContactoService->agregarContactos($lista, $request->contactos);
+            $resultado = $this->listaContactoService->agregarContactos($lista, $request->contactos);
+            $listaActualizada = $resultado['lista'];
+            $nuevos = $resultado['nuevos'];
+
+            if ($nuevos === 0) {
+                return response()->json([
+                    'success' => true, // Lo dejamos en true para que el frontend no estalle como error, pero mandamos un mensaje de advertencia
+                    'status_type' => 'warning',
+                    'message' => 'Los contactos seleccionados ya estaban en la lista',
+                    'data' => $listaActualizada,
+                ]);
+            }
 
             return response()->json([
                 'success' => true,
-                'message' => 'Contactos agregados exitosamente',
-                'data' => $lista,
+                'status_type' => 'success',
+                'message' => $nuevos === 1 ? '1 contacto agregado correctamente' : "{$nuevos} contactos agregados correctamente",
+                'data' => $listaActualizada,
             ]);
         } catch (\Exception $e) {
             return response()->json([
@@ -210,6 +227,142 @@ class ListaContactoController extends Controller
                 'message' => 'Error al aplicar filtros'
                 //'message' => 'Error al aplicar filtros: ' . $e->getMessage(),
             ], 500);
+        }
+    }
+
+    /**
+     * Segmenta los contactos de una lista usando Email Engagement RFM.
+     * - Sin historial de email → "Nuevos" directo
+     * - Con historial → K-Means sobre aperturas/clics/recencia
+     */
+    public function segmentar(ListaContacto $lista, MLIntegrationService $mlService): JsonResponse
+    {
+        try {
+            $lista->load('contactos');
+
+            $contactos = $lista->contactos
+                ->where('estado', 'activo')
+                ->where('subscribed', true)
+                ->values();
+
+            if ($contactos->isEmpty()) {
+                return response()->json(['success' => false, 'message' => 'No hay contactos activos en la lista'], 422);
+            }
+
+            $contactoIds = $contactos->pluck('id')->toArray();
+
+            // ── Calcular métricas Email-RFM por contacto ────────────────────────
+            $emailStats = DB::table('emails')
+                ->whereIn('contacto_id', $contactoIds)
+                ->select(
+                    'contacto_id',
+                    DB::raw('COUNT(*) as total_recibidos'),
+                    DB::raw('SUM(CASE WHEN fecha_apertura IS NOT NULL THEN 1 ELSE 0 END) as total_aperturas'),
+                    DB::raw('MAX(fecha_apertura) as ultima_apertura'),
+                    DB::raw('MAX(fecha_envio) as ultimo_envio')
+                )
+                ->groupBy('contacto_id')
+                ->get()
+                ->keyBy('contacto_id');
+
+            $clickStats = DB::table('clics_enlaces')
+                ->whereIn('contacto_id', $contactoIds)
+                ->select('contacto_id', DB::raw('COUNT(*) as total_clics'))
+                ->groupBy('contacto_id')
+                ->get()
+                ->keyBy('contacto_id');
+
+            $ahora       = now();
+            $nuevosIds   = [];
+            $clientsData = [];
+
+            foreach ($contactos as $contacto) {
+                $stats = $emailStats->get($contacto->id);
+                $clics = $clickStats->get($contacto->id);
+
+                if (!$stats || (int) $stats->total_recibidos === 0) {
+                    $nuevosIds[] = $contacto->id;
+                    continue;
+                }
+
+                $ultimaInteraccion = $stats->ultima_apertura ?? $stats->ultimo_envio;
+                $recencyDays = $ultimaInteraccion
+                    ? (int) $ahora->diffInDays(Carbon::parse($ultimaInteraccion))
+                    : 365;
+
+                $totalRecibidos = (int) $stats->total_recibidos;
+                $totalAperturas = (int) $stats->total_aperturas;
+                $totalClics     = (int) ($clics->total_clics ?? 0);
+                $engagementRate = $totalRecibidos > 0
+                    ? round(($totalClics / $totalRecibidos) * 100, 2)
+                    : 0;
+
+                $clientsData[] = [
+                    'client_id'       => $contacto->id,
+                    'recency_days'    => $recencyDays,
+                    'frequency'       => $totalAperturas,
+                    'monetary'        => $totalClics,
+                    'avg_order_value' => $engagementRate,
+                    'total_orders'    => $totalRecibidos,
+                ];
+            }
+
+            // ── Marcar "Nuevos" sin ML ───────────────────────────────────────
+            if (!empty($nuevosIds)) {
+                DB::table('contactos')
+                    ->whereIn('id', $nuevosIds)
+                    ->update(['segmento_ia' => 'Nuevos']);
+            }
+
+            // ── K-Means para contactos con historial ───────────────────────
+            $distribucion = [];
+            $segmentados  = [];
+
+            if (!empty($clientsData)) {
+                // Usamos id=0 porque esta segmentación no pertenece a una campaña
+                $result = $mlService->segmentClients(0, $clientsData);
+
+                if (!empty($result['segments'])) {
+                    DB::transaction(function () use ($result) {
+                        foreach ($result['segments'] as $seg) {
+                            Contacto::where('id', $seg['client_id'])
+                                ->update(['segmento_ia' => $seg['segment_label']]);
+                        }
+                    });
+
+                    $distribucion = collect($result['segments'])
+                        ->groupBy('segment_label')
+                        ->map(fn($g) => count($g))
+                        ->toArray();
+
+                    $segmentados = $result['segments'];
+                }
+            }
+
+            if (!empty($nuevosIds)) {
+                $distribucion['Nuevos'] = ($distribucion['Nuevos'] ?? 0) + count($nuevosIds);
+            }
+
+            Log::info('Segmentación Email-RFM (lista directa) completada', [
+                'lista_id'      => $lista->id,
+                'nuevos'        => count($nuevosIds),
+                'con_historial' => count($clientsData),
+                'distribucion'  => $distribucion,
+            ]);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Segmentación completada con éxito',
+                'data'    => [
+                    'total_contactos' => $contactos->count(),
+                    'nuevos'          => count($nuevosIds),
+                    'con_historial'   => count($clientsData),
+                    'distribucion'    => $distribucion,
+                ],
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Error en segmentación lista: ' . $e->getMessage());
+            return response()->json(['success' => false, 'message' => 'Error: ' . $e->getMessage()], 500);
         }
     }
 }

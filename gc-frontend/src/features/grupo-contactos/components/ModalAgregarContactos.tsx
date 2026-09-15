@@ -18,30 +18,60 @@ const ModalAgregarContactos: React.FC<ModalAgregarContactosProps> = ({
   const [loading, setLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [totalContactos, setTotalContactos] = useState(0);
 
   const debouncedSearchTerm = useDebounce(searchTerm, 600);
 
-  // búsqueda debounced
+  // Efecto para búsqueda (reinicia página)
   useEffect(() => {
-    const cargarContactos = async () => {
-      try {
-        setLoading(true);
-        const response = await contactoService.getAll({
-          term: debouncedSearchTerm || undefined,
-          estado: 'activo',
-          per_page: 50,
-        });
-        setContactos(response.data || []);
-      } catch (error) {
-        console.error('Error cargando contactos:', error);
-        setContactos([]);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    cargarContactos();
+    setPage(1);
+    cargarContactos(1, true);
   }, [debouncedSearchTerm]);
+
+  // Efecto para cambiar página
+  useEffect(() => {
+    if (page > 1) {
+      cargarContactos(page, false);
+    }
+  }, [page]);
+
+  const cargarContactos = async (pageNumber: number, reset: boolean) => {
+    try {
+      if (reset) {
+        setLoading(true);
+      } else {
+        setLoadingMore(true);
+      }
+
+      const response = await contactoService.getAll({
+        term: debouncedSearchTerm || undefined,
+        estado: 'activo',
+        per_page: 50,
+        page: pageNumber,
+      });
+
+      const nuevosContactos = response.data || [];
+      
+      if (reset) {
+        setContactos(nuevosContactos);
+      } else {
+        setContactos(prev => [...prev, ...nuevosContactos]);
+      }
+
+      setHasMore(response.meta.current_page < response.meta.last_page);
+      setTotalContactos(response.meta.total);
+
+    } catch (error) {
+      console.error('Error cargando contactos:', error);
+      if (reset) setContactos([]);
+    } finally {
+      setLoading(false);
+      setLoadingMore(false);
+    }
+  };
 
   const handleClearSearch = () => {
     setSearchTerm('');
@@ -277,6 +307,19 @@ const ModalAgregarContactos: React.FC<ModalAgregarContactosProps> = ({
               })}
             </div>
           )}
+
+          {/* Botón Cargar más */}
+          {hasMore && !loading && (
+            <div className="flex justify-center p-4 border-t border-border">
+              <button
+                onClick={() => setPage(p => p + 1)}
+                disabled={loadingMore}
+                className="px-4 py-2 bg-border-light hover:bg-border text-text rounded-lg text-sm font-medium transition-colors disabled:opacity-50"
+              >
+                {loadingMore ? 'Cargando...' : 'Cargar más contactos'}
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Footer */}
@@ -292,10 +335,12 @@ const ModalAgregarContactos: React.FC<ModalAgregarContactosProps> = ({
             </button>
             <div className="flex items-center gap-3">
               <div className="text-right">
-                <p className="text-xs text-text-secondary">Contactos seleccionados</p>
-                <p className="text-sm font-bold text-text">
-                  {selectedContactos.length} de {contactos.length}
-                </p>
+                <span className="text-xs text-text-secondary font-medium">
+                  {totalContactos} contactos encontrados
+                </span>
+              </div>
+              <div className="text-xs font-semibold text-primary bg-primary/10 px-3 py-1 rounded-full">
+                {selectedContactos.length} seleccionados
               </div>
               <button
                 onClick={handleSubmit}

@@ -1,6 +1,7 @@
 // import { Link } from "react-router";
 import { useLogin } from "../hooks/useLogin";
 import { Eye, EyeOff, Lock, Mail, Send } from "lucide-react";
+import LogoApp from "../../../assets/image.png";
 
 export default function SignInForm() {
   const {
@@ -17,6 +18,17 @@ export default function SignInForm() {
     <div className="flex flex-col flex-1">
       <div className="flex flex-col justify-center flex-1 w-full max-w-md mx-auto">
         <div>
+          {/* Logo visible en móvil */}
+          <div className="block mb-6 lg:hidden">
+            <div className="flex justify-center">
+              <img
+                src={LogoApp}
+                alt="Logo"
+                className="h-12 w-auto"
+              />
+            </div>
+          </div>
+
           <div className="mb-5 sm:mb-8">
             <h1 className="mb-2 font-semibold text-gray-800 text-title-sm sm:text-title-md">
               Iniciar Sesión
@@ -27,7 +39,7 @@ export default function SignInForm() {
           </div>
 
           <div>
-            {/* Botones de redes sociales */}
+            {/* Botones de redes sociales - Comentados */}
             {/* <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-5">
               <button className="inline-flex items-center justify-center gap-3 py-3 text-sm font-normal text-gray-700 transition-colors bg-gray-100 rounded-lg px-7 hover:bg-gray-200 hover:text-gray-800">
                 <svg
@@ -72,7 +84,7 @@ export default function SignInForm() {
               </button>
             </div> */}
 
-            {/* Separador */}
+            {/* Separador - Comentado */}
             {/* <div className="relative py-3 sm:py-5">
               <div className="absolute inset-0 flex items-center">
                 <div className="w-full border-t border-gray-200"></div>
@@ -186,7 +198,7 @@ export default function SignInForm() {
               </div>
             </form>
 
-            {/* Enlace a registro */}
+            {/* Enlace a registro - Comentado */}
             {/* <div className="mt-5">
               <p className="text-sm font-normal text-center text-gray-700 sm:text-start">
                 ¿No tienes una cuenta?{" "}

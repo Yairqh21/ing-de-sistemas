@@ -16,12 +16,13 @@ export const variablePersonalizadaSchema = z.object({
 
 export const plantillaConfiguracionSchema = z.object({
   responsive: z.boolean(),
-  // Sin .optional()/.default(): los valores por defecto ya los pone buildDefaultValues()
-  // al armar defaultValues de useForm. Mezclar defaults de Zod con defaultValues de RHF
-  // es lo que generaba el choque de tipos entre z.input (opcional) y z.output (requerido).
   preheader: z.string().max(200, "Máximo 200 caracteres"),
   footer: z.string().max(1000, "Máximo 1000 caracteres"),
-  styles: z.record(z.any()),
+  // PHP serializes empty arrays as `[]` in JSON; we coerce those to `{}` so Zod doesn't reject them.
+  styles: z.preprocess(
+    (val) => (Array.isArray(val) ? {} : val),
+    z.record(z.any())
+  ),
 });
 
 // --- Schema principal ---

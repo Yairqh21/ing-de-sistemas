@@ -80,12 +80,15 @@ class ListaContactoService
     }
 
 
-    public function agregarContactos(ListaContacto $lista, array $contactoIds): ListaContacto
+    public function agregarContactos(ListaContacto $lista, array $contactoIds): array
     {
         return DB::transaction(function () use ($lista, $contactoIds) {
-            $lista->contactos()->syncWithoutDetaching($contactoIds);
+            $changes = $lista->contactos()->syncWithoutDetaching($contactoIds);
             $lista->actualizarTotalContactos();
-            return $lista->fresh(['contactos']);
+            return [
+                'lista' => $lista->fresh(['contactos']),
+                'nuevos' => count($changes['attached'] ?? [])
+            ];
         });
     }
 

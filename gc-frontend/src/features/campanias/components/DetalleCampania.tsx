@@ -36,6 +36,7 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import SeccionContactos from "../components/SeccionContactos";
+import MlInsightsPanel from "../components/MlInsightsPanel";
 
 interface CampaniaDetailProps {
   campania: Campania;
@@ -461,6 +462,19 @@ const DetalleCampania: React.FC<CampaniaDetailProps> = ({
       </div>
 
       {metricas && <SeccionContactos metricas={metricas} />}
+
+      {/* IA Insights */}
+      <div className="bg-white rounded-lg border border-[#F3F4F6] overflow-hidden">
+        <div className="p-4 border-b border-[#F3F4F6]">
+          <div className="flex items-center gap-2">
+            <span className="text-base">🤖</span>
+            <h2 className="text-sm font-semibold text-[#1F2933]">Insights de IA</h2>
+          </div>
+        </div>
+        <div className="p-4">
+          <MlInsightsPanel campaniaId={campania.id} campaniaEstado={campania.estado} />
+        </div>
+      </div>
 
       {/* Información de la Campaña */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">

@@ -2,9 +2,11 @@ import React, { useMemo, useRef, useState } from "react";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import DOMPurify from "dompurify";
-import { X, Save, Code, Eye, Type, Settings, Plus, Trash2 } from "lucide-react";
+import { X, Save, Code, Eye, Type, Settings, Plus, Trash2, Wand2, Loader2 } from "lucide-react";
 import type { Plantilla, PlantillaFormData } from "../../../interfaces";
 import { objectToVariablesArray, plantillaFormSchema, variablesArrayToObject, type PlantillaFormValues, type VariablePersonalizada } from "../schemas/Plantilla.schema";
+import { campaniasService } from "../../../services/campaniasService";
+import { toast } from "sonner";
 
 
 interface FormModalPlantillaProps {
@@ -65,7 +67,11 @@ const buildDefaultValues = (initialData?: Plantilla): PlantillaFormValues => ({
     responsive: initialData?.configuracion?.responsive ?? true,
     preheader: initialData?.configuracion?.preheader || "",
     footer: initialData?.configuracion?.footer || "",
-    styles: initialData?.configuracion?.styles || {},
+    // PHP encodes empty arrays as [] in JSON, but Zod expects a plain object {}.
+    // We normalize: if the value is an array (or falsy), default to {}.
+    styles: Array.isArray(initialData?.configuracion?.styles) || !initialData?.configuracion?.styles
+      ? {}
+      : initialData.configuracion.styles,
   },
   estado: (initialData?.estado as "activa" | "inactiva") || "activa",
 });
@@ -78,6 +84,8 @@ const FormModalPlantilla: React.FC<FormModalPlantillaProps> = ({
   const [activeTab, setActiveTab] = useState<"editor" | "preview" | "config">("editor");
   const [newVariable, setNewVariable] = useState({ key: "", value: "" });
   const [newVariableError, setNewVariableError] = useState<string | null>(null);
+  const [isOptimizing, setIsOptimizing] = useState(false);
+  const [segmentTarget, setSegmentTarget] = useState("");
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   const {
@@ -89,6 +97,7 @@ const FormModalPlantilla: React.FC<FormModalPlantillaProps> = ({
     getValues,
     formState: { errors, isSubmitting },
   } = useForm<PlantillaFormValues>({
+    //@ts-ignore
     resolver: zodResolver(plantillaFormSchema),
     defaultValues: buildDefaultValues(initialData),
   });
@@ -102,6 +111,7 @@ const FormModalPlantilla: React.FC<FormModalPlantillaProps> = ({
   const { ref: registerHtmlRef, ...htmlEditorField } = register("contenido_html");
 
   const contenidoHtml = watch("contenido_html");
+  const asuntoHtml = watch("asunto");
   const variablesArray = watch("variables_personalizadas");
 
   // Solo se recalcula cuando cambia el HTML o las variables, no en cada render del modal
@@ -121,6 +131,37 @@ const FormModalPlantilla: React.FC<FormModalPlantillaProps> = ({
   }, [contenidoHtml, variablesArray]);
 
   const isEditing = !!initialData?.id;
+
+  const handleOptimizeWithIA = async () => {
+    if (!segmentTarget.trim()) {
+      toast.error("Por favor, ingresa el segmento objetivo para la IA");
+      return;
+    }
+    const currentSubject = getValues("asunto") || "";
+    const currentHtml = getValues("contenido_html") || "";
+
+    if (!currentSubject || !currentHtml) {
+      toast.error("El asunto y el HTML no pueden estar vacíos");
+      return;
+    }
+
+    setIsOptimizing(true);
+    toast.info("La IA está optimizando tu plantilla...", { duration: 3000 });
+
+    try {
+      const response = await campaniasService.optimizarTexto(segmentTarget, currentSubject, currentHtml);
+      if (response.success && response.data) {
+        setValue("asunto", response.data.optimized_subject, { shouldDirty: true, shouldValidate: true });
+        setValue("contenido_html", response.data.optimized_html, { shouldDirty: true, shouldValidate: true });
+        toast.success("¡Plantilla optimizada con éxito!");
+      }
+    } catch (error) {
+      console.error(error);
+      toast.error("Error al optimizar el texto con IA. Revisa si el servidor de Python está activo.");
+    } finally {
+      setIsOptimizing(false);
+    }
+  };
 
   const handleAddVariable = () => {
     const key = newVariable.key.trim();
@@ -180,6 +221,11 @@ const FormModalPlantilla: React.FC<FormModalPlantillaProps> = ({
     await onSubmit(payload);
   };
 
+  const onInvalidSubmit = (errors: any) => {
+    console.log("Validation Errors:", errors);
+    toast.error("Hay errores en el formulario. Revisa todas las pestañas.");
+  };
+
   const handleBackdropClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (e.target === e.currentTarget) onCancel();
   };
@@ -228,8 +274,8 @@ const FormModalPlantilla: React.FC<FormModalPlantillaProps> = ({
               type="button"
               onClick={() => setActiveTab("editor")}
               className={`flex items-center gap-2 px-4 py-2 font-medium transition-colors ${activeTab === "editor"
-                  ? "text-primary border-b-2 border-primary"
-                  : "text-text-secondary hover:text-text"
+                ? "text-primary border-b-2 border-primary"
+                : "text-text-secondary hover:text-text"
                 }`}
             >
               <Code className="w-4 h-4" />
@@ -239,8 +285,8 @@ const FormModalPlantilla: React.FC<FormModalPlantillaProps> = ({
               type="button"
               onClick={() => setActiveTab("preview")}
               className={`flex items-center gap-2 px-4 py-2 font-medium transition-colors ${activeTab === "preview"
-                  ? "text-primary border-b-2 border-primary"
-                  : "text-text-secondary hover:text-text"
+                ? "text-primary border-b-2 border-primary"
+                : "text-text-secondary hover:text-text"
                 }`}
             >
               <Eye className="w-4 h-4" />
@@ -250,8 +296,8 @@ const FormModalPlantilla: React.FC<FormModalPlantillaProps> = ({
               type="button"
               onClick={() => setActiveTab("config")}
               className={`flex items-center gap-2 px-4 py-2 font-medium transition-colors ${activeTab === "config"
-                  ? "text-primary border-b-2 border-primary"
-                  : "text-text-secondary hover:text-text"
+                ? "text-primary border-b-2 border-primary"
+                : "text-text-secondary hover:text-text"
                 }`}
             >
               <Settings className="w-4 h-4" />
@@ -259,7 +305,7 @@ const FormModalPlantilla: React.FC<FormModalPlantillaProps> = ({
             </button>
           </div>
         </div>
-        <form onSubmit={handleSubmit(onValidSubmit)} className="p-6">
+        <form onSubmit={handleSubmit(onValidSubmit, onInvalidSubmit)} className="p-6">
           {/* Formulario básico (siempre visible) */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
             <div>
@@ -295,6 +341,40 @@ const FormModalPlantilla: React.FC<FormModalPlantillaProps> = ({
           {/* Editor */}
           {activeTab === "editor" && (
             <div className="space-y-6">
+              {/* IA Optimization Section */}
+              <div className="bg-gradient-to-r from-emerald-50 to-[#01D69D]/10 border border-[#01D69D]/30 rounded-xl p-4 shadow-sm">
+                <div className="flex flex-col md:flex-row gap-4 items-end">
+                  <div className="flex-1 w-full">
+                    <label className="block text-sm font-semibold text-emerald-800 mb-1 flex items-center gap-1">
+                      <Wand2 className="w-4 h-4" /> Optimizar con Inteligencia Artificial
+                    </label>
+                    <p className="text-xs text-emerald-600 mb-2">
+                      Describe a quién va dirigido (ej: "Clientes esporádicos que compran poco") y la IA reescribirá el texto sin romper tu diseño.
+                    </p>
+                    <input
+                      type="text"
+                      value={segmentTarget}
+                      onChange={(e) => setSegmentTarget(e.target.value)}
+                      placeholder="Segmento objetivo..."
+                      className="w-full px-3 py-2 border border-[#01D69D]/50 bg-white text-gray-800 rounded-lg outline-none focus:border-[#01D69D] focus:ring-2 focus:ring-[#01D69D]/30 transition-all text-sm"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleOptimizeWithIA}
+                    disabled={isOptimizing}
+                    className="w-full md:w-auto px-4 py-2.5 bg-[#01D69D] text-white rounded-lg hover:bg-emerald-500 hover:shadow-md disabled:opacity-60 disabled:cursor-not-allowed transition-all font-medium flex items-center justify-center gap-2 text-sm whitespace-nowrap"
+                  >
+                    {isOptimizing ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <Wand2 className="w-4 h-4" />
+                    )}
+                    {isOptimizing ? "Optimizando..." : "Optimizar Plantilla"}
+                  </button>
+                </div>
+              </div>
+
               <div>
                 <label className="block text-sm font-medium text-text-secondary mb-2">
                   Contenido HTML *
@@ -511,27 +591,35 @@ const FormModalPlantilla: React.FC<FormModalPlantillaProps> = ({
           )}
 
           {/* Botones */}
-          <div className="flex gap-3 pt-6 border-t border-border mt-6">
-            <button
-              type="button"
-              onClick={onCancel}
-              disabled={isSubmitting}
-              className="flex-1 px-4 py-2 border border-border text-text-secondary rounded-lg hover:bg-border-light hover:text-text transition-all duration-200 disabled:opacity-50 font-medium"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="flex-1 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-hover hover:shadow-md disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 font-medium flex items-center justify-center gap-2"
-            >
-              {isSubmitting ? (
-                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-              ) : (
-                <Save className="w-4 h-4" />
-              )}
-              {isEditing ? "Actualizar Plantilla" : "Crear Plantilla"}
-            </button>
+          <div className="flex gap-3 pt-6 border-t border-border mt-6 flex-col">
+            {Object.keys(errors).length > 0 && (
+              <div className="bg-red-50 text-red-600 p-3 rounded-lg text-sm mb-2 w-full break-words">
+                <strong>Errores de validación:</strong>
+                <pre className="text-xs whitespace-pre-wrap">{JSON.stringify(errors, null, 2)}</pre>
+              </div>
+            )}
+            <div className="flex gap-3 w-full">
+              <button
+                type="button"
+                onClick={onCancel}
+                disabled={isSubmitting}
+                className="flex-1 px-4 py-2 border border-border text-text-secondary rounded-lg hover:bg-border-light hover:text-text transition-all duration-200 disabled:opacity-50 font-medium"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="flex-1 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-hover hover:shadow-md disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 font-medium flex items-center justify-center gap-2"
+              >
+                {isSubmitting ? (
+                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                ) : (
+                  <Save className="w-4 h-4" />
+                )}
+                {isEditing ? "Actualizar Plantilla" : "Crear Plantilla"}
+              </button>
+            </div>
           </div>
         </form>
       </div>

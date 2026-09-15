@@ -54,17 +54,24 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/{lista}/agregar-contactos', [ListaContactoController::class, 'agregarContactos']);
         Route::post('/{lista}/remover-contactos', [ListaContactoController::class, 'removerContactos']);
         Route::post('/{lista}/aplicar-filtros', [ListaContactoController::class, 'aplicarFiltros']);
+        // ML: Segmentación Email-RFM sobre los contactos de la lista
+        Route::post('/{lista}/segmentar', [ListaContactoController::class, 'segmentar']);
     });
 
     // Campañas
     Route::apiResource('campanias', CampaniaController::class);
 
     Route::prefix('campanias')->group(function () {
+        Route::post('/optimizar-texto', [CampaniaController::class, 'optimizarTexto']);
         Route::post('/{campania}/iniciar', [CampaniaController::class, 'iniciar']);
         Route::post('/{campania}/pausar', [CampaniaController::class, 'pausar']);
         Route::post('/{campania}/reanudar', [CampaniaController::class, 'reanudar']);
         Route::post('/{campania}/cancelar', [CampaniaController::class, 'cancelar']);
         Route::post('/{campania}/enviartest', [CampaniaController::class, 'enviarTest']);
+
+        // ML Integration
+        Route::post('/{campania}/segmentar', [CampaniaController::class, 'segmentar']);
+        Route::get('/{campania}/ml-insights', [CampaniaController::class, 'mlInsights']);
 
         Route::get('/{campania}/metricas', [CampaniaController::class, 'metricas']);
     });
