@@ -42,6 +42,14 @@ docker pull ${REGISTRY}/${OWNER}/gc-frontend:latest
 log "Levantando servicios con Compose..."
 docker compose -f "$COMPOSE_FILE" up -d --remove-orphans
 
+# ---------- Migraciones de Base de Datos ----------
+log "Ejecutando migraciones de base de datos..."
+# Esperar un par de segundos para que MySQL esté listo
+sleep 5
+docker compose -f "$COMPOSE_FILE" exec -T backend php artisan migrate --force
+docker compose -f "$COMPOSE_FILE" exec -T backend php artisan optimize:clear
+docker compose -f "$COMPOSE_FILE" exec -T backend php artisan storage:link || true
+
 # ---------- Limpieza de imágenes antiguas ----------
 log "Limpiando imágenes sin usar..."
 docker image prune -f
