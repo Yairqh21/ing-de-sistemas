@@ -1,0 +1,1 @@
+export { default as SegmentosPage } from './pages/SegmentosPage';

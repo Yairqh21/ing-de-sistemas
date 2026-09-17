@@ -1,0 +1,5 @@
+{
+  "segment_description": "Esporádicos (Clientes que compran poco)",
+  "base_subject": "Oferta en desarrollo de software",
+  "base_html": "<!DOCTYPE html><html><body><div class=\"content\"><p>Tenemos una oferta en desarrollo de software, compra hoy.</p><p style=\"text-align: center; margin: 30px 0;\"><a href=\"{{enlace_accion}}\" class=\"button\">Realizar Acción</a></p></div></body></html>"
+}

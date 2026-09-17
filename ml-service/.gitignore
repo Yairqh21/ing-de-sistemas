@@ -1,0 +1,7 @@
+
+mlruns/
+training/datasets/
+.venv/
+__pycache__/
+
+models/
