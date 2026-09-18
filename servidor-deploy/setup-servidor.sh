@@ -164,6 +164,28 @@ else
 fi
 
 # ==============================================================================
+titulo "CONFIGURACIÓN DE MEMORIA SWAP (PARA IA)"
+# ==============================================================================
+info "Verificando si ya existe memoria Swap..."
+SWAP_EXISTS=$($SSH_CMD "swapon --show | wc -l")
+
+if [[ "$SWAP_EXISTS" -gt 0 ]]; then
+  log "La memoria Swap ya está configurada."
+else
+  warn "No se detectó memoria Swap. Creando 2GB de Swap para los modelos de IA..."
+  $SSH_CMD "
+    set -e
+    fallocate -l 2G /swapfile
+    chmod 600 /swapfile
+    mkswap /swapfile
+    swapon /swapfile
+    echo '/swapfile none swap sw 0 0' >> /etc/fstab
+    echo 'Swap de 2GB creada y habilitada permanentemente.'
+  "
+  log "Memoria Swap de 2GB configurada con éxito"
+fi
+
+# ==============================================================================
 titulo "PERMISOS DEL SCRIPT DE DEPLOY"
 # ==============================================================================
 $SSH_CMD "chmod +x ${DEPLOY_DIR}/deploy.sh"

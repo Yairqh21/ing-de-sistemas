@@ -35,3 +35,18 @@ services:
     volumes:
       - ./mlflow_data:/mlflow
     command: mlflow server --host 0.0.0.0 --backend-store-uri sqlite:///mlflow.db
+
+  mysql:
+    image: mysql:8.0
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_PASSWORD:-secret}
+      MYSQL_DATABASE: ${MYSQL_DB:-ml_database}
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+volumes:
+  redis_data:
+  mysql_data:

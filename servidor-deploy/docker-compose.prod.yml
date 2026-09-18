@@ -1,37 +1,45 @@
+version: '3.8'
+
 services:
   backend:
-    # Imagen pre-construida por GitHub Actions y subida a GHCR.
-    # NO se compila nada en el servidor.
     image: ghcr.io/yairqh21/gc-backend:latest
     container_name: gc_backend
     restart: unless-stopped
-    env_file: .env             # lee el archivo .env que creas a mano en el servidor
+    env_file: .env
     expose:
-      - "80"                   # solo accesible internamente; Nginx/Caddy lo expone al mundo
+      - "80"
     depends_on:
       db:
         condition: service_healthy
     networks:
       - app_net
+    deploy:
+      resources:
+        limits:
+          memory: 256M
 
   frontend:
     image: ghcr.io/yairqh21/gc-frontend:latest
     container_name: gc_frontend
     restart: unless-stopped
     ports:
-      - "80:80"                # expone el frontend al mundo (cambia a 443 si usas HTTPS)
+      - "80:80" # Cambiar a 443 si configuras SSL en el VPS
     depends_on:
       - backend
     networks:
       - app_net
+    deploy:
+      resources:
+        limits:
+          memory: 128M
 
   db:
     image: mysql:8.0
     container_name: gc_db
     restart: unless-stopped
     environment:
-      MYSQL_DATABASE: ${DB_DATABASE}
-      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
+      MYSQL_DATABASE: ${DB_DATABASE:-bd_mailer}
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-secret}
     volumes:
       - db_data:/var/lib/mysql
     healthcheck:
@@ -39,10 +47,39 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
-    # Puerto NO expuesto al host intencionalmente.
-    # Solo backend (en la misma red) puede conectarse.
     networks:
       - app_net
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
+  ml-service:
+    image: ghcr.io/yairqh21/gc-ml-service:latest
+    container_name: gc_ml_service
+    restart: unless-stopped
+    env_file: ./ml-service/.env
+    expose:
+      - "7860" # Expuesto internamente para el Backend Laravel
+    depends_on:
+      - redis
+    networks:
+      - app_net
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+
+  redis:
+    image: redis:alpine
+    container_name: gc_redis
+    restart: unless-stopped
+    networks:
+      - app_net
+    deploy:
+      resources:
+        limits:
+          memory: 128M
 
 networks:
   app_net:
