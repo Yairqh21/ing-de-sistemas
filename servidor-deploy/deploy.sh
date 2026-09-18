@@ -37,6 +37,7 @@ command -v docker >/dev/null 2>&1 || fail "Docker no está instalado."
 log "Descargando las últimas imágenes desde GHCR..."
 docker pull ${REGISTRY}/${OWNER}/gc-backend:latest
 docker pull ${REGISTRY}/${OWNER}/gc-frontend:latest
+docker pull ${REGISTRY}/${OWNER}/gc-ml-service:latest
 
 # ---------- Levantar servicios ----------
 log "Levantando servicios con Compose..."
