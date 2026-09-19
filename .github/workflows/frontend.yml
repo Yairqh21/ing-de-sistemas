@@ -50,8 +50,7 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          # Inyecta la URL del backend en tiempo de BUILD para que Vite la embeba
-          build-args: |
-            VITE_API_URL=${{ secrets.VITE_API_URL }}
+          # Inyecta variables dinámicas si son necesarias en el futuro
+          # build-args: |
           cache-from: type=gha
           cache-to: type=gha,mode=max
