@@ -219,7 +219,7 @@ const MlInsightsPanel: React.FC<Props> = ({ campaniaId, campaniaEstado }) => {
                         ))}
                       </Pie>
                       <Tooltip
-                        formatter={(v: number, n: string) => [`${v} contactos`, n]}
+                        formatter={(v: any, n: any) => [`${v} contactos`, n]}
                         contentStyle={{ background: "var(--color-surface)", border: "1px solid var(--color-border)", borderRadius: "8px" }}
                       />
                       <Legend />
