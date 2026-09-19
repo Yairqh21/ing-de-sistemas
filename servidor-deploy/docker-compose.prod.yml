@@ -12,7 +12,12 @@ services:
       db:
         condition: service_healthy
     networks:
-      - app_net
+      - t430_network
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.foxmail_api.rule=Host(`foxmail.sist.es`) && (PathPrefix(`/api`) || PathPrefix(`/sanctum`))"
+      - "traefik.http.routers.foxmail_api.entrypoints=web"
+      - "traefik.http.services.foxmail_api.loadbalancer.server.port=80"
     deploy:
       resources:
         limits:
@@ -22,12 +27,15 @@ services:
     image: ghcr.io/yairqh21/gc-frontend:latest
     container_name: gc_frontend
     restart: unless-stopped
-    ports:
-      - "80:80" # Cambiar a 443 si configuras SSL en el VPS
     depends_on:
       - backend
     networks:
-      - app_net
+      - t430_network
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.foxmail_web.rule=Host(`foxmail.sist.es`)"
+      - "traefik.http.routers.foxmail_web.entrypoints=web"
+      - "traefik.http.services.foxmail_web.loadbalancer.server.port=80"
     deploy:
       resources:
         limits:
@@ -48,7 +56,7 @@ services:
       timeout: 5s
       retries: 5
     networks:
-      - app_net
+      - t430_network
     deploy:
       resources:
         limits:
@@ -64,7 +72,7 @@ services:
     depends_on:
       - redis
     networks:
-      - app_net
+      - t430_network
     deploy:
       resources:
         limits:
@@ -75,15 +83,15 @@ services:
     container_name: gc_redis
     restart: unless-stopped
     networks:
-      - app_net
+      - t430_network
     deploy:
       resources:
         limits:
           memory: 128M
 
 networks:
-  app_net:
-    driver: bridge
+  t430_network:
+    external: true
 
 volumes:
   db_data:
