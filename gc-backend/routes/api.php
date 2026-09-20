@@ -35,8 +35,6 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me', [AuthController::class, 'usuarioActual']);
 
     // Contactos
-    Route::apiResource('contactos', ContactoController::class);
-
     Route::prefix('contactos')->group(function () {
         Route::post('/importar', [ContactoController::class, 'importar']);
 
@@ -46,6 +44,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::patch('/{contacto}/resuscribir', [ContactoController::class, 'resuscribir']);
         Route::get('/estadisticas', [ContactoController::class, 'estadisticas']);
     });
+
+    Route::apiResource('contactos', ContactoController::class);
 
     // Listas de contactos
     Route::apiResource('listas-contactos', ListaContactoController::class);
