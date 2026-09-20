@@ -10,7 +10,6 @@ import {
   Globe,
   MessageCircle,
   CheckCircle2,
-  PlayCircle,
   XCircle,
   AlertCircle,
   Share2,

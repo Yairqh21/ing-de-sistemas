@@ -11,7 +11,6 @@ import {
   Mail,
   Send,
   BarChart3,
-  Settings,
   Calendar,
   Target,
   Users,
