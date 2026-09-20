@@ -309,7 +309,7 @@ const SeccionContactos: React.FC<{ metricas: Metricas }> = ({ metricas }) => {
     if (filtro === "apertura") return contactos.filter((c) => !!c.fecha_apertura);
     if (filtro === "desuscritos") return contactos.filter((c) => c.subscribed === false || c.contacto_estado === 'inactivo');
     return contactos.filter((c) => {
-      const clics = metricas.clics_detalle?.[c.id] ?? [];
+      const clics = metricas.clics_detalle?.[String(c.id)] ?? [];
       return clics.some((clic) => clasificarLink(clic.url_original) === filtro);
     });
   }, [contactos, filtro, metricas.clics_detalle]);
@@ -328,7 +328,7 @@ const SeccionContactos: React.FC<{ metricas: Metricas }> = ({ metricas }) => {
     if (f === "apertura") return contactos.filter((c) => !!c.fecha_apertura).length;
     if (f === "desuscritos") return contactos.filter((c) => c.subscribed === false || c.contacto_estado === 'inactivo').length;
     return contactos.filter((c) =>
-      (metricas.clics_detalle?.[c.id] ?? []).some(
+      (metricas.clics_detalle?.[String(c.id)] ?? []).some(
         (clic) => clasificarLink(clic.url_original) === f,
       ),
     ).length;
@@ -423,7 +423,7 @@ const SeccionContactos: React.FC<{ metricas: Metricas }> = ({ metricas }) => {
             <ContactoCard
               key={contacto.id}
               contacto={contacto}
-              clics={metricas.clics_detalle?.[contacto.id] ?? []}
+              clics={metricas.clics_detalle?.[String(contacto.id)] ?? []}
             />
           ))
         )}
