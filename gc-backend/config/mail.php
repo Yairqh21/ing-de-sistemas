@@ -18,7 +18,7 @@ return [
 
     //'driver_custom' => env('MAIL_DRIVER', 'laravel'),
 
-    'default' => env('MAIL_MAILER', 'ses'),
+    'default' => env('MAIL_MAILER', 'smtp'),
 
     /*
     |--------------------------------------------------------------------------
