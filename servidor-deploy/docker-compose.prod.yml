@@ -86,7 +86,7 @@ services:
     restart: unless-stopped
     env_file: ./ml-service/.env
     environment:
-      - MLFLOW_TRACKING_URI=file:///app/mlruns
+      - MLFLOW_TRACKING_URI=sqlite:////app/mlruns.db
     expose:
       - "7860" # Expuesto internamente para el Backend Laravel
     depends_on:
