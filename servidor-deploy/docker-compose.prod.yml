@@ -32,7 +32,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
-      - redis
+      redis:
+        condition: service_started
     networks:
       - t430_network
     deploy:
