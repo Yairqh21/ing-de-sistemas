@@ -172,7 +172,7 @@ class PredictionPipeline:
                 n_estimators=200,
                 max_depth=None,
                 class_weight="balanced",
-                n_jobs=-1,
+                n_jobs=1,
                 random_state=RANDOM_STATE,
             ),
             "xgboost": XGBClassifier(
@@ -221,7 +221,7 @@ class PredictionPipeline:
                     cv=cv,
                     scoring=scoring,
                     return_train_score=False,
-                    n_jobs=-1,
+                    n_jobs=1,
                 )
                 metrics = {
                     "f1_mean": float(np.mean(cv_results["test_f1"])),
