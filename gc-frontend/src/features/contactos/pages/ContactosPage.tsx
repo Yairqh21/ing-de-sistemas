@@ -23,6 +23,7 @@ const ContactosPage = () => {
   const {
     contactos,
     meta,
+    stats,
     searchTerm,
     setSearchTerm,
     estadoFiltro,
@@ -128,10 +129,10 @@ const ContactosPage = () => {
   };
 
   // Estadísticas rápidas
-  const total = meta?.total || 0;
-  const activos = contactos.filter((c) => c.estado === "activo").length;
-  const inactivos = contactos.filter((c) => c.estado === "inactivo").length;
-  const excluidos = contactos.filter((c) => c.estado === "excluido").length;
+  const total = stats?.total || meta?.total || 0;
+  const activos = stats?.activos || 0;
+  const inactivos = stats?.inactivos || 0;
+  const excluidos = stats?.excluidos || 0;
 
   const startIndex = meta ? (meta.current_page - 1) * itemsPerPage : 0;
 

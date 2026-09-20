@@ -222,4 +222,24 @@ class ContactoController extends Controller
         ]);
     }
 
+    public function estadisticas(): JsonResponse
+    {
+        try {
+            $estadisticas = $this->contactoService->getEstadisticas();
+            
+            // Adaptar las claves si el frontend espera inactivos en lugar de suscritos, o agregar inactivos
+            $inactivos = Contacto::where('estado', 'inactivo')->count();
+            $estadisticas['inactivos'] = $inactivos;
+
+            return response()->json([
+                'success' => true,
+                'data' => $estadisticas,
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Error al obtener estadisticas',
+            ], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }
+    }
+
 }

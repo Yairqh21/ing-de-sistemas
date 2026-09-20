@@ -24,6 +24,7 @@ export function useContactos({
   const debouncedSearchTerm = useDebounce(searchTerm, 600);
 
   const [data, setData] = useState<ApiResponse<Contacto> | null>(null);
+  const [stats, setStats] = useState<{ total: number, activos: number, inactivos: number, excluidos: number } | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -42,8 +43,12 @@ export function useContactos({
           page,
         };
 
-        const res = await contactoService.getAll(filtros);
+        const [res, statsRes] = await Promise.all([
+          contactoService.getAll(filtros),
+          contactoService.getEstadisticas()
+        ]);
         setData(res);
+        setStats(statsRes.data);
         setCurrentPage(page);
       } catch (err) {
         const message = 'Error al cargar los contactos';
@@ -81,6 +86,7 @@ export function useContactos({
     // Datos
     contactos: data?.data || [],
     meta: data?.meta,
+    stats,
 
     // Estados
     searchTerm,

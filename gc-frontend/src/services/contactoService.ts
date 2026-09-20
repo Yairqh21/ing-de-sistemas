@@ -32,6 +32,10 @@ const createService = (path: string) => ({
     delete: async (id: number): Promise<void> => {
         await apiClient.delete(`${path}/${id}`);
     },
+    getEstadisticas: async (): Promise<{ data: { total: number, activos: number, inactivos: number, excluidos: number } }> => {
+        const res = await apiClient.get(`${path}/estadisticas`);
+        return res.data;
+    },
 });
 
 export const contactoService = createService('/contactos');
