@@ -39,9 +39,8 @@ class EmailSenderService
             return 0;
         }
 
-        // $provider         = $this->mailManager->obtenerProveedorActivo();
+        // MailManager con soporte de failover multi-proveedor
         $manager = new MailManager();
-        $provider = $manager->getProvider();
 
         $enviados = 0;
         $emailsPorSegundo = ceil(($batch->velocidad_envio ?? 100) / 60);
@@ -59,7 +58,7 @@ class EmailSenderService
             }
 
             try {
-                $this->sendSingleEmail($email, $batch, $provider);
+                $this->sendSingleEmail($email, $batch, $manager);
                 $enviados++;
                 $this->rateLimiter->incrementSent($batch->provider);
             } catch (\Exception $e) {
@@ -135,7 +134,7 @@ class EmailSenderService
     // }
 
 
-    private function sendSingleEmail($email, $batch, $provider): void
+    private function sendSingleEmail($email, $batch, MailManager $manager): void
     {
         $htmlPersonalizado = $this->personalizarContenido(
             $batch->contenido_html_base,
@@ -160,12 +159,10 @@ class EmailSenderService
             $email->contacto
         );
 
-        // En sendSingleEmail(), justo antes del $provider->send()
         Log::info('HTML FINAL PIXEL', [
             'fragmento' => substr($htmlPersonalizado, strpos($htmlPersonalizado, '<img') ?: 0, 200)
         ]);
 
-        // 👇 REEMPLAZA el log anterior por este
         Log::info('HTML FINAL PIXEL', [
             'fragmento' => substr($htmlPersonalizado, strpos($htmlPersonalizado, '/t?t=') ?: 0, 150)
         ]);
@@ -173,12 +170,11 @@ class EmailSenderService
         Log::info('HTML FINAL PIXEL', [
             'tiene_pixel' => str_contains($htmlPersonalizado, 'width=\'1\''),
             'tiene_pixel2' => str_contains($htmlPersonalizado, 'width="1"'),
-            'ultimo_500' => substr($htmlPersonalizado, -500), // últimos 500 chars
+            'ultimo_500' => substr($htmlPersonalizado, -500),
         ]);
 
-
-        // Enviar
-        $resultado = $provider->send(
+        // Enviar con failover automático entre proveedores
+        $resultado = $manager->send(
             to: $email->email_destinatario,
             subject: $asuntoPersonalizado,
             htmlBody: $htmlPersonalizado,

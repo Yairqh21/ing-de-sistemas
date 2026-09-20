@@ -21,6 +21,14 @@ return [
     'default' => env('MAIL_MAILER', 'smtp'),
 
     /*
+     | Cadena de proveedores de correo para failover automático.
+     | Define el orden de intento: si el primero falla, se intenta el siguiente.
+     | Ejemplo en .env:  MAIL_FALLBACK_CHAIN=smtp,ses
+     | Si no se define, se usa solo el proveedor 'default'.
+     */
+    'fallback_chain' => env('MAIL_FALLBACK_CHAIN', env('MAIL_MAILER', 'smtp')),
+
+    /*
     |--------------------------------------------------------------------------
     | Mailer Configurations
     |--------------------------------------------------------------------------
