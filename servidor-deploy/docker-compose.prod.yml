@@ -85,6 +85,8 @@ services:
     container_name: gc_ml_service
     restart: unless-stopped
     env_file: ./ml-service/.env
+    environment:
+      - MLFLOW_TRACKING_URI=file:///app/mlruns
     expose:
       - "7860" # Expuesto internamente para el Backend Laravel
     depends_on:
