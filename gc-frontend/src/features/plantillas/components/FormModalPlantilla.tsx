@@ -23,6 +23,7 @@ const VARIABLES_EJEMPLO: Record<string, string> = {
   fecha_actual: new Date().toLocaleDateString(),
   enlace_accion: "#",
   telefono_contacto: "+1234567890",
+  unsubscribe_url: "https://foxmail.sist.es/unsubscribe/demo-token",
 };
 
 const PLANTILLA_BASE_HTML = `<!DOCTYPE html>

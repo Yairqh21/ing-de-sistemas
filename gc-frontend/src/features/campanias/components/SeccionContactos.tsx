@@ -10,7 +10,9 @@ import {
   Globe,
   MessageCircle,
   CheckCircle2,
+  PlayCircle,
   XCircle,
+  AlertCircle,
   Share2,
 } from "lucide-react";
 
@@ -30,6 +32,9 @@ interface ContactoMetrica {
   fecha_apertura: string | null;
   fecha_primer_click: string | null;
   total_clics: number;
+  subscribed?: boolean;
+  contacto_estado?: string;
+  fecha_baja?: string | null;
 }
 
 interface Metricas {
@@ -238,15 +243,30 @@ const ContactoCard: React.FC<{
       {/* Badges de links */}
       <div>
         <div className="text-[10px] font-medium text-[#9CA3AF] uppercase tracking-wide mb-1.5">
-          Enlaces abiertos
+          Estado / Enlaces
         </div>
-        {tiposUnicos.length === 0 ? (
-          <div className="flex items-center gap-1.5 text-[11px] text-[#C4C9D4] italic">
-            <XCircle className="w-3.5 h-3.5" />
-            Sin clics registrados
+        
+        {contacto.subscribed === false || contacto.contacto_estado === 'inactivo' ? (
+          <div className="flex items-center gap-1.5 text-[11px] text-red-500 font-medium mb-1 bg-red-50 px-2 py-0.5 rounded-full inline-flex">
+            <XCircle className="w-3 h-3" />
+            Se desuscribió el {contacto.fecha_baja ? new Date(contacto.fecha_baja).toLocaleDateString() : 'fecha desconocida'}
           </div>
+        ) : contacto.estado === 'rebote' || contacto.estado === 'queja' || contacto.estado === 'fallido' ? (
+          <div className="flex items-center gap-1.5 text-[11px] text-orange-500 font-medium mb-1 bg-orange-50 px-2 py-0.5 rounded-full inline-flex">
+            <AlertCircle className="w-3 h-3" />
+            {contacto.estado.toUpperCase()}
+          </div>
+        ) : null}
+
+        {tiposUnicos.length === 0 ? (
+          contacto.subscribed !== false && contacto.estado !== 'rebote' && contacto.estado !== 'queja' && contacto.estado !== 'fallido' && (
+            <div className="flex items-center gap-1.5 text-[11px] text-[#C4C9D4] italic">
+              <XCircle className="w-3.5 h-3.5" />
+              Sin clics registrados
+            </div>
+          )
         ) : (
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-1.5 mt-1">
             {tiposUnicos.map((tipo) => (
               <LinkBadge key={tipo} tipo={tipo} clics={clicsPorTipo[tipo]!} />
             ))}
@@ -262,11 +282,12 @@ const ContactoCard: React.FC<{
 };
 
 // ─── Filtros ──────────────────────────────────────────────────────
-type FiltroTipo = "todos" | TipoLink;
+type FiltroTipo = "todos" | TipoLink | "desuscritos";
 
 const FILTROS: { valor: FiltroTipo; label: string }[] = [
   { valor: "todos", label: "Todos" },
   { valor: "apertura", label: "Apertura" },
+  { valor: "desuscritos", label: "Desuscritos" },
   { valor: "redes", label: "Redes Sociales" },
   { valor: "web", label: "Web" },
   { valor: "whatsapp", label: "WhatsApp" },
@@ -286,6 +307,7 @@ const SeccionContactos: React.FC<{ metricas: Metricas }> = ({ metricas }) => {
   const contactosFiltrados = useMemo(() => {
     if (filtro === "todos") return contactos;
     if (filtro === "apertura") return contactos.filter((c) => !!c.fecha_apertura);
+    if (filtro === "desuscritos") return contactos.filter((c) => c.subscribed === false || c.contacto_estado === 'inactivo');
     return contactos.filter((c) => {
       const clics = metricas.clics_detalle?.[c.id] ?? [];
       return clics.some((clic) => clasificarLink(clic.url_original) === filtro);
@@ -304,6 +326,7 @@ const SeccionContactos: React.FC<{ metricas: Metricas }> = ({ metricas }) => {
   const contarPorFiltro = (f: FiltroTipo) => {
     if (f === "todos") return contactos.length;
     if (f === "apertura") return contactos.filter((c) => !!c.fecha_apertura).length;
+    if (f === "desuscritos") return contactos.filter((c) => c.subscribed === false || c.contacto_estado === 'inactivo').length;
     return contactos.filter((c) =>
       (metricas.clics_detalle?.[c.id] ?? []).some(
         (clic) => clasificarLink(clic.url_original) === f,
@@ -352,8 +375,10 @@ const SeccionContactos: React.FC<{ metricas: Metricas }> = ({ metricas }) => {
       {/* Filtros */}
       <div className="px-5 py-3 border-b border-[#F3F4F6] flex items-center gap-2 flex-wrap">
         {FILTROS.map((f) => {
-          const cfg = f.valor !== "todos" ? BADGE_CONFIG[f.valor as TipoLink] : null;
+          const cfg = f.valor !== "todos" && f.valor !== "desuscritos" ? BADGE_CONFIG[f.valor as TipoLink] : null;
           const activo = filtro === f.valor;
+          const isDesuscrito = f.valor === "desuscritos";
+          
           return (
             <button
               key={f.valor}
@@ -366,10 +391,13 @@ const SeccionContactos: React.FC<{ metricas: Metricas }> = ({ metricas }) => {
                   activo
                     ? cfg
                       ? `${cfg.bg} ${cfg.text} border-current`
-                      : "bg-[#1F2933] text-white border-[#1F2933]"
+                      : isDesuscrito 
+                        ? "bg-red-50 text-red-600 border-red-200" 
+                        : "bg-[#1F2933] text-white border-[#1F2933]"
                     : "bg-white text-[#6B7280] border-[#E5E7EB] hover:border-[#9CA3AF]"
                 }`}
             >
+              {isDesuscrito && <XCircle className="w-3.5 h-3.5" />}
               {cfg?.icon}
               {f.label}
               <span

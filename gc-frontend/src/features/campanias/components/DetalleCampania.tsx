@@ -41,15 +41,16 @@ import MlInsightsPanel from "../components/MlInsightsPanel";
 interface CampaniaDetailProps {
   campania: Campania;
   onCambiarEstado: (campañaId: number, accion: string) => void;
+  onEliminar?: (id: number) => void;
   onBack: () => void;
 }
 
 const DetalleCampania: React.FC<CampaniaDetailProps> = ({
   campania,
   onCambiarEstado,
+  onEliminar,
   onBack,
 }) => {
-  const [showConfig, setShowConfig] = useState(false);
 
   const hoy = new Date().toISOString().split("T")[0];
   const primerDiaMes = new Date(new Date().getFullYear(), new Date().getMonth(), 1)
@@ -562,50 +563,6 @@ const DetalleCampania: React.FC<CampaniaDetailProps> = ({
         </div>
       </div>
 
-      {/* Configuración Avanzada */}
-      <div className="bg-white rounded-lg border border-[#F3F4F6] overflow-hidden">
-        <div className="p-4 border-b border-[#F3F4F6]">
-          <div className="flex justify-between items-center">
-            <div className="flex items-center gap-2">
-              <Settings className="w-4 h-4 text-[#1F2933]" />
-              <h2 className="text-sm font-semibold text-[#1F2933]">Configuración Avanzada</h2>
-            </div>
-            <button
-              onClick={() => setShowConfig(!showConfig)}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-[#F3F4F6] text-[#1F2933] rounded-lg hover:bg-[#E5E7EB] transition-colors text-xs font-medium"
-            >
-              <span>{showConfig ? "Ocultar" : "Ver Config"}</span>
-            </button>
-          </div>
-        </div>
-
-        {showConfig && (
-          <div className="p-4 border-t border-[#F3F4F6]">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-medium text-[#6B7280]">
-                  Velocidad de Envío
-                </label>
-                <p className="mt-1 text-sm text-[#1F2933]">100 emails/hora</p>
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-[#6B7280]">Prioridad</label>
-                <p className="mt-1 text-sm text-[#1F2933]">5/10</p>
-              </div>
-              <div className="lg:col-span-2">
-                <label className="block text-xs font-medium text-[#6B7280]">
-                  Configuración de Envío
-                </label>
-                <div className="mt-1 text-sm text-[#1F2933] bg-[#F9FAFB] p-3 rounded-lg border border-[#F3F4F6] overflow-auto">
-                  <pre className="text-xs">
-                    {JSON.stringify(campania.configuracion_envio || {}, null, 2)}
-                  </pre>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
 
       {/* Footer con Acciones */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
@@ -644,6 +601,15 @@ const DetalleCampania: React.FC<CampaniaDetailProps> = ({
               {accion.label}
             </button>
           ))}
+          {onEliminar && campania.estado !== 'en_proceso' && (
+            <button
+              onClick={() => onEliminar(campania.id)}
+              className="flex items-center gap-1.5 px-3 py-2 text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors text-xs font-medium"
+            >
+              <XCircle className="w-4 h-4" />
+              Eliminar
+            </button>
+          )}
         </div>
       </div>
     </div>

@@ -1,8 +1,9 @@
 import React from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { useCampaniaDetail, useCambiarEstadoCampania } from "../hooks/useCampanias";
+import { useCampaniaDetail, useCambiarEstadoCampania, useEliminarCampania } from "../hooks/useCampanias";
 import DetalleCampania from "../components/DetalleCampania";
 import { LoaderInternal } from "@/components/common/Loaders/LoaderInternal";
+import { toast } from "sonner";
 
 const CampaniaDetallePage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -11,6 +12,7 @@ const CampaniaDetallePage: React.FC = () => {
 
   const { data, isLoading, isError } = useCampaniaDetail(campaniaId);
   const cambiarEstado = useCambiarEstadoCampania();
+  const eliminarCampania = useEliminarCampania();
 
   if (!campaniaId) {
     navigate("/admin/campanias", { replace: true });
@@ -39,10 +41,22 @@ const CampaniaDetallePage: React.FC = () => {
     );
   }
 
+  const handleEliminar = async (id: number) => {
+    if (window.confirm("¿Estás seguro de que deseas eliminar esta campaña? Esta acción no se puede deshacer.")) {
+      try {
+        await eliminarCampania.mutateAsync(id);
+        navigate("/admin/campanias");
+      } catch (error) {
+        toast.error("Error al eliminar la campaña");
+      }
+    }
+  };
+
   return (
     <DetalleCampania
       campania={data.data}
       onCambiarEstado={(campId, accion) => cambiarEstado.mutate({ id: campId, accion })}
+      onEliminar={handleEliminar}
       onBack={() => navigate("/admin/campanias")}
     />
   );
