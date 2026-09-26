@@ -1,702 +1,691 @@
 <?php
 namespace App\Http\Controllers;
 
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class ReportesController extends Controller
 {
+    // =========================================================================
+    // DASHBOARD PRINCIPAL
+    // =========================================================================
+
     /**
-     * Métricas generales del dashboard
+     * Métricas generales del dashboard (tarjetas superiores)
+     *
+     * Definiciones usadas en TODO el controlador (deben coincidir en cada
+     * endpoint para que los números del dashboard no se contradigan entre sí):
+     *   - enviados  = emails.estado = 'enviado'
+     *   - aperturas = EMAILS ÚNICOS con al menos un evento 'apertura'
+     *   - clics     = EMAILS ÚNICOS con al menos un registro en clics_enlaces
+     *   - rebotes   = eventos_email con tipo_evento = 'rebote'
+     *   - tasa de X = X / enviados * 100
      */
     public function metricasGenerales(Request $request)
     {
-        $rango = $request->get('rango', '7dias');
+        $rango       = $request->get('rango', '7dias');
         $fechaInicio = $this->getFechaInicioPorRango($rango);
 
-        // Emails enviados en el período
         $enviados = DB::table('emails')
-            ->where('created_at', '>=', $fechaInicio)
+            ->where('estado', 'enviado')
+            ->where('fecha_envio', '>=', $fechaInicio)
             ->count();
 
-        // Emails entregados en el período (más preciso)
-        $entregados = DB::table('emails')
-            ->whereNotNull('fecha_entrega')
-            ->where('fecha_entrega', '>=', $fechaInicio)
-            ->where('created_at', '>=', $fechaInicio) // consistencia
-            ->count();
-
-        // Aperturas únicas (personas que abrieron)
         $aperturas = DB::table('eventos_email')
             ->where('tipo_evento', 'apertura')
             ->where('fecha_evento', '>=', $fechaInicio)
             ->distinct('email_id')
             ->count('email_id');
 
-        // Clics únicos
-        $clics = DB::table('eventos_email')
-            ->where('tipo_evento', 'clic')
-            ->where('fecha_evento', '>=', $fechaInicio)
+        $emailsConClic = DB::table('clics_enlaces')
+            ->where('fecha_click', '>=', $fechaInicio)
             ->distinct('email_id')
             ->count('email_id');
 
-        // Rebotes solo permanentes (estándar industria)
         $rebotes = DB::table('eventos_email')
             ->where('tipo_evento', 'rebote')
-            ->where('tipo_rebote', 'Permanent')
             ->where('fecha_evento', '>=', $fechaInicio)
             ->count();
 
-        $tendencias = $this->calcularTendencias($rango);
+        $tendencias = $this->calcularTendencias($rango, $fechaInicio);
 
         return response()->json([
             [
-                'titulo' => 'Total Emails Enviados',
-                'valor' => number_format($enviados),
-                'cambio' => $tendencias['enviados']['cambio'] ?? '0%',
-                'tendencia' => $tendencias['enviados']['tendencia'] ?? 'neutral',
-                'icono' => 'Mail',
-                'color' => 'text-[#01D69D]',
-                'bgColor' => 'bg-[#01D69D]/10',
+                'titulo'    => 'Total Emails Enviados',
+                'valor'     => number_format($enviados),
+                'cambio'    => $tendencias['enviados']['cambio'],
+                'tendencia' => $tendencias['enviados']['tendencia'],
+                'icono'     => 'Mail',
+                'color'     => 'text-[#01D69D]',
+                'bgColor'   => 'bg-[#01D69D]/10',
             ],
             [
-                'titulo' => 'Tasa de Apertura',
-                'valor' => $entregados > 0 ? round(($aperturas / $entregados) * 100, 1) . '%' : '0%',
-                'cambio' => $tendencias['apertura']['cambio'] ?? '0%',
-                'tendencia' => $tendencias['apertura']['tendencia'] ?? 'neutral',
-                'icono' => 'Eye',
-                'color' => 'text-[#0FB9B1]',
-                'bgColor' => 'bg-[#0FB9B1]/10',
+                'titulo'    => 'Tasa de Apertura',
+                'valor'     => $enviados > 0 ? round(($aperturas / $enviados) * 100, 1) . '%' : '0%',
+                'cambio'    => $tendencias['apertura']['cambio'],
+                'tendencia' => $tendencias['apertura']['tendencia'],
+                'icono'     => 'Eye',
+                'color'     => 'text-[#0FB9B1]',
+                'bgColor'   => 'bg-[#0FB9B1]/10',
             ],
             [
-                'titulo' => 'Tasa de Clics',
-                'valor' => $entregados > 0 ? round(($clics / $entregados) * 100, 1) . '%' : '0%',
-                'cambio' => $tendencias['clics']['cambio'] ?? '0%',
-                'tendencia' => $tendencias['clics']['tendencia'] ?? 'neutral',
-                'icono' => 'MousePointer',
-                'color' => 'text-[#38BDF8]',
-                'bgColor' => 'bg-[#38BDF8]/10',
+                'titulo'    => 'Tasa de Clics',
+                'valor'     => $enviados > 0 ? round(($emailsConClic / $enviados) * 100, 1) . '%' : '0%',
+                'cambio'    => $tendencias['clics']['cambio'],
+                'tendencia' => $tendencias['clics']['tendencia'],
+                'icono'     => 'MousePointer',
+                'color'     => 'text-[#38BDF8]',
+                'bgColor'   => 'bg-[#38BDF8]/10',
             ],
             [
-                'titulo' => 'Tasa de Rebotes',
-                'valor' => $entregados > 0 ? round(($rebotes / $entregados) * 100, 1) . '%' : '0%',
-                'cambio' => $tendencias['rebotes']['cambio'] ?? '0%',
-                'tendencia' => $tendencias['rebotes']['tendencia'] ?? 'neutral',
-                'icono' => 'AlertTriangle',
-                'color' => 'text-[#FB7185]',
-                'bgColor' => 'bg-[#FB7185]/10',
+                'titulo'    => 'Tasa de Rebotes',
+                'valor'     => $enviados > 0 ? round(($rebotes / $enviados) * 100, 1) . '%' : '0%',
+                'cambio'    => $tendencias['rebotes']['cambio'],
+                'tendencia' => $tendencias['rebotes']['tendencia'],
+                'icono'     => 'AlertTriangle',
+                'color'     => 'text-[#FB7185]',
+                'bgColor'   => 'bg-[#FB7185]/10',
             ],
         ]);
     }
 
     /**
-     * Envíos por día con aperturas y clics
+     * Envíos por día con aperturas y clics (últimos N días)
+     *
+     * CORRECCIÓN: antes contaba TODOS los eventos de apertura/clic (filas
+     * crudas), así que un email abierto 3 veces sumaba 3 aperturas el mismo
+     * día y podía superar a "enviados". Ahora cuenta EMAILS ÚNICOS por día,
+     * igual que las tarjetas superiores.
      */
     public function enviosPorDia(Request $request)
     {
-        $dias = $request->get('dias', 7);
+        $dias        = $request->get('dias', 7);
         $fechaInicio = now()->subDays($dias - 1)->startOfDay();
 
-        $resultados = DB::table('emails')
-            ->select(
-                DB::raw('DATE(emails.created_at) as fecha'),
-                DB::raw('DATE_FORMAT(emails.created_at, "%a") as dia'),
-                DB::raw('COUNT(DISTINCT emails.id) as enviados'),
-                DB::raw('COUNT(DISTINCT CASE WHEN eventos_apertura.id IS NOT NULL THEN emails.id END) as abiertos'),
-                DB::raw('COUNT(DISTINCT CASE WHEN eventos_clic.id IS NOT NULL THEN emails.id END) as clics')
-            )
-            ->leftJoin('eventos_email as eventos_apertura', function ($join) {
-                $join->on('emails.id', '=', 'eventos_apertura.email_id')
-                    ->where('eventos_apertura.tipo_evento', 'apertura');
-            })
-            ->leftJoin('eventos_email as eventos_clic', function ($join) {
-                $join->on('emails.id', '=', 'eventos_clic.email_id')
-                    ->where('eventos_clic.tipo_evento', 'clic');
-            })
-            ->where('emails.created_at', '>=', $fechaInicio)
-            ->groupBy('fecha', 'dia')
-            ->orderBy('fecha')
-            ->get();
+        $enviadosPorDia = DB::table('emails')
+            ->selectRaw('DATE(fecha_envio) as dia, COUNT(*) as enviados')
+            ->where('estado', 'enviado')
+            ->where('fecha_envio', '>=', $fechaInicio)
+            ->groupByRaw('DATE(fecha_envio)')
+            ->pluck('enviados', 'dia');
 
-        // Formatear para el frontend
-        $data = $resultados->map(function ($item) {
-            return [
-                'dia' => $this->getNombreDiaEspañol($item->dia),
-                'enviados' => (int) $item->enviados,
-                'abiertos' => (int) $item->abiertos,
-                'clics' => (int) $item->clics,
-            ];
-        });
+        $aperturasPorDia = DB::table('eventos_email')
+            ->selectRaw('DATE(fecha_evento) as dia, COUNT(DISTINCT email_id) as abiertos')
+            ->where('tipo_evento', 'apertura')
+            ->where('fecha_evento', '>=', $fechaInicio)
+            ->groupByRaw('DATE(fecha_evento)')
+            ->pluck('abiertos', 'dia');
 
-        return response()->json($data);
+        $clicsPorDia = DB::table('clics_enlaces')
+            ->selectRaw('DATE(fecha_click) as dia, COUNT(DISTINCT email_id) as clics')
+            ->where('fecha_click', '>=', $fechaInicio)
+            ->groupByRaw('DATE(fecha_click)')
+            ->pluck('clics', 'dia');
+
+        $diasUnicos = $enviadosPorDia->keys()->merge($aperturasPorDia->keys())->merge($clicsPorDia->keys())->unique()->sort()->values();
+
+        $data = $diasUnicos->map(fn($dia) => [
+            'dia'      => $this->getNombreDiaEspañol(date('D', strtotime($dia))),
+            'enviados' => (int) ($enviadosPorDia[$dia] ?? 0),
+            'abiertos' => (int) ($aperturasPorDia[$dia] ?? 0),
+            'clics'    => (int) ($clicsPorDia[$dia] ?? 0),
+        ]);
+
+        return response()->json($data->values()->all());
     }
 
     /**
-     * Tendencia mensual de envíos, aperturas y clics
+     * Tendencia mensual (últimos 6 meses)
+     *
+     * CORRECCIÓN: mismo problema que enviosPorDia — aperturas y clics ahora
+     * cuentan emails únicos por mes, no eventos/filas crudas.
      */
     public function tendenciaMensual()
     {
-        $resultados = DB::table('emails')
-            ->select(
-                DB::raw('MONTH(emails.created_at) as mes_num'),
-                DB::raw('MONTHNAME(emails.created_at) as mes'),
-                DB::raw('COUNT(DISTINCT emails.id) as enviados'),
-                DB::raw('COUNT(DISTINCT CASE WHEN eventos_apertura.id IS NOT NULL THEN emails.id END) as aperturas'),
-                DB::raw('COUNT(DISTINCT CASE WHEN eventos_clic.id IS NOT NULL THEN emails.id END) as clics')
-            )
-            ->leftJoin('eventos_email as eventos_apertura', function ($join) {
-                $join->on('emails.id', '=', 'eventos_apertura.email_id')
-                    ->where('eventos_apertura.tipo_evento', 'apertura');
-            })
-            ->leftJoin('eventos_email as eventos_clic', function ($join) {
-                $join->on('emails.id', '=', 'eventos_clic.email_id')
-                    ->where('eventos_clic.tipo_evento', 'clic');
-            })
-            ->where('emails.created_at', '>=', now()->subMonths(5)->startOfMonth())
-            ->groupBy('mes_num', 'mes')
-            ->orderBy('mes_num')
-            ->get();
+        $fechaInicio = now()->subMonths(5)->startOfMonth();
 
-        // Traducir meses al español
-        $mesesEspañol = [
-            'January' => 'Ene',
-            'February' => 'Feb',
-            'March' => 'Mar',
-            'April' => 'Abr',
-            'May' => 'May',
-            'June' => 'Jun',
-            'July' => 'Jul',
-            'August' => 'Ago',
-            'September' => 'Sep',
-            'October' => 'Oct',
-            'November' => 'Nov',
-            'December' => 'Dic',
+        $enviadosPorMes = DB::table('emails')
+            ->selectRaw('DATE_FORMAT(fecha_envio, "%Y-%m") as mes_key, DATE_FORMAT(fecha_envio, "%b") as mes, COUNT(*) as enviados')
+            ->where('estado', 'enviado')
+            ->where('fecha_envio', '>=', $fechaInicio)
+            ->groupByRaw('DATE_FORMAT(fecha_envio, "%Y-%m"), DATE_FORMAT(fecha_envio, "%b")')
+            ->get()->keyBy('mes_key');
+
+        $aperturasPorMes = DB::table('eventos_email')
+            ->selectRaw('DATE_FORMAT(fecha_evento, "%Y-%m") as mes_key, COUNT(DISTINCT email_id) as aperturas')
+            ->where('tipo_evento', 'apertura')
+            ->where('fecha_evento', '>=', $fechaInicio)
+            ->groupByRaw('DATE_FORMAT(fecha_evento, "%Y-%m")')
+            ->pluck('aperturas', 'mes_key');
+
+        $clicsPorMes = DB::table('clics_enlaces')
+            ->selectRaw('DATE_FORMAT(fecha_click, "%Y-%m") as mes_key, COUNT(DISTINCT email_id) as clics')
+            ->where('fecha_click', '>=', $fechaInicio)
+            ->groupByRaw('DATE_FORMAT(fecha_click, "%Y-%m")')
+            ->pluck('clics', 'mes_key');
+
+        $mesesUnicos = $enviadosPorMes->keys()->merge($aperturasPorMes->keys())->merge($clicsPorMes->keys())->unique()->sort()->values();
+
+        $mesesEsp = [
+            'Jan' => 'Ene', 'Feb' => 'Feb', 'Mar' => 'Mar',
+            'Apr' => 'Abr', 'May' => 'May', 'Jun' => 'Jun',
+            'Jul' => 'Jul', 'Aug' => 'Ago', 'Sep' => 'Sep',
+            'Oct' => 'Oct', 'Nov' => 'Nov', 'Dec' => 'Dic',
         ];
 
-        $data = $resultados->map(function ($item) use ($mesesEspañol) {
+        $data = $mesesUnicos->map(function($mesKey) use ($enviadosPorMes, $aperturasPorMes, $clicsPorMes, $mesesEsp) {
+            $mesIngles = $enviadosPorMes->has($mesKey) ? $enviadosPorMes[$mesKey]->mes : date('M', strtotime($mesKey . '-01'));
             return [
-                'mes' => $mesesEspañol[$item->mes] ?? substr($item->mes, 0, 3),
-                'enviados' => (int) $item->enviados,
-                'aperturas' => (int) $item->aperturas,
-                'clics' => (int) $item->clics,
+                'mes'       => $mesesEsp[$mesIngles] ?? $mesIngles,
+                'enviados'  => (int) ($enviadosPorMes[$mesKey]->enviados ?? 0),
+                'aperturas' => (int) ($aperturasPorMes[$mesKey] ?? 0),
+                'clics'     => (int) ($clicsPorMes[$mesKey] ?? 0),
             ];
         });
 
-        return response()->json($data);
+        return response()->json($data->values()->all());
     }
 
     /**
-     * Rendimiento por campaña con todas las métricas
+     * Rendimiento por campaña (barra horizontal del dashboard)
+     *
+     * CORRECCIÓN PRINCIPAL: antes la tasa de clics se calculaba como
+     * clics_totales / (enviados * total_enlaces), una fórmula completamente
+     * distinta a la de la tarjeta "Tasa de Clics" del dashboard (que usa
+     * emails_con_clic / enviados). Eso hacía que una campaña con buena
+     * apertura mostrara una tasa de clics casi en 0%, y que los números no
+     * cuadraran entre secciones del dashboard. Ahora usa la MISMA fórmula
+     * en todos lados: clics = emails únicos que dieron clic / enviados.
+     *
+     * También se eliminó el doble LEFT JOIN (apertura + rebote a la vez),
+     * que generaba un producto cartesiano innecesario; ahora son subconsultas
+     * independientes agregadas en PHP, igual que en metricasGenerales().
      */
-    // public function rendimientoCampanias(Request $request)
-    // {
-    //     $limite = $request->get('limite', 10);
-
-    //     $resultados = DB::table('campanias')
-    //         ->select(
-    //             'campanias.nombre as campaña',
-    //             DB::raw('COUNT(DISTINCT emails.id) as enviados'),
-    //             DB::raw('COUNT(DISTINCT CASE WHEN eventos_apertura.id IS NOT NULL THEN emails.id END) as aperturas'),
-    //             DB::raw('COUNT(DISTINCT CASE WHEN eventos_clic.id IS NOT NULL THEN emails.id END) as clics'),
-    //             DB::raw('COUNT(DISTINCT CASE WHEN eventos_rebote.id IS NOT NULL THEN emails.id END) as rebotes')
-    //         )
-    //         ->leftJoin('emails', 'campanias.id', '=', 'emails.campania_id')
-    //         ->leftJoin('eventos_email as eventos_apertura', function ($join) {
-    //             $join->on('emails.id', '=', 'eventos_apertura.email_id')
-    //                 ->where('eventos_apertura.tipo_evento', 'apertura');
-    //         })
-    //         ->leftJoin('eventos_email as eventos_clic', function ($join) {
-    //             $join->on('emails.id', '=', 'eventos_clic.email_id')
-    //                 ->where('eventos_clic.tipo_evento', 'clic');
-    //         })
-    //         ->leftJoin('eventos_email as eventos_rebote', function ($join) {
-    //             $join->on('emails.id', '=', 'eventos_rebote.email_id')
-    //                 ->where('eventos_rebote.tipo_evento', 'rebote');
-    //         })
-    //         ->groupBy('campanias.id', 'campanias.nombre')
-    //         ->orderByDesc('enviados')
-    //         ->limit($limite)
-    //         ->get();
-
-    //     $data = $resultados->map(function ($item) {
-    //         $apertura = $item->enviados > 0 ? round(($item->aperturas / $item->enviados) * 100, 1) : 0;
-    //         $clicsRate = $item->enviados > 0 ? round(($item->clics / $item->enviados) * 100, 1) : 0;
-    //         $rebotesRate = $item->enviados > 0 ? round(($item->rebotes / $item->enviados) * 100, 1) : 0;
-
-    //         return [
-    //             'campaña' => $item->campaña,
-    //             'enviados' => (int) $item->enviados,
-    //             'apertura' => $apertura,
-    //             'clics' => $clicsRate,
-    //             'rebotes' => $rebotesRate,
-    //         ];
-    //     });
-
-    //     return response()->json($data);
-    // }
-
-    //!Funcion de prueba 18 - 02 - 2026 - 4Z4C
     public function rendimientoCampanias(Request $request)
     {
         $limite = $request->get('limite', 10);
 
-        $resultados = DB::table('campanias')
-            ->select(
-                'campanias.id',
-                'campanias.nombre as campaña',
-                'campanias.created_at',
-                DB::raw('COUNT(DISTINCT emails.id) as enviados'),
-                DB::raw('COUNT(DISTINCT CASE WHEN eventos_apertura.id IS NOT NULL THEN emails.id END) as aperturas'),
-                DB::raw('COUNT(DISTINCT CASE WHEN eventos_rebote.id IS NOT NULL THEN emails.id END) as rebotes'),
-                // 👇 Subqueries independientes, sin producto cartesiano
-                DB::raw('(SELECT COUNT(*) FROM clics_enlaces WHERE clics_enlaces.campania_id = campanias.id) as clics'),
-                DB::raw('(SELECT COUNT(DISTINCT id) FROM enlaces_rastreados WHERE enlaces_rastreados.campania_id = campanias.id) as total_enlaces')
-            )
-            ->leftJoin('emails', 'campanias.id', '=', 'emails.campania_id')
-            ->leftJoin('eventos_email as eventos_apertura', function ($join) {
-                $join->on('emails.id', '=', 'eventos_apertura.email_id')
-                    ->where('eventos_apertura.tipo_evento', 'apertura');
-            })
-            ->leftJoin('eventos_email as eventos_rebote', function ($join) {
-                $join->on('emails.id', '=', 'eventos_rebote.email_id')
-                    ->where('eventos_rebote.tipo_evento', 'rebote');
-            })
-            ->groupBy('campanias.id', 'campanias.nombre', 'campanias.created_at')
-            ->orderByDesc('campanias.created_at')
+        $campanias = DB::table('campanias')
+            ->select('id', 'nombre as campaña', 'created_at')
+            ->orderByDesc('created_at')
             ->limit($limite)
             ->get();
 
-        $data = $resultados->map(function ($item) {
-            $totalPosible = $item->enviados * $item->total_enlaces;
+        if ($campanias->isEmpty()) {
+            return response()->json([]);
+        }
 
-            $apertura = $item->enviados > 0 ? round(($item->aperturas / $item->enviados) * 100, 1) : 0;
-            $clicsRate = $totalPosible > 0 ? round(($item->clics / $totalPosible) * 100, 1) : 0;
-            $rebotesRate = $item->enviados > 0 ? round(($item->rebotes / $item->enviados) * 100, 1) : 0;
+        $campaniaIds = $campanias->pluck('id');
 
-            return [
-                'campaña' => $item->campaña,
-                'enviados' => (int) $item->enviados,
-                'apertura' => $apertura,
-                'clics' => $clicsRate,
-                'rebotes' => $rebotesRate,
-            ];
+        $enviadosPorCampania = DB::table('emails')
+            ->whereIn('campania_id', $campaniaIds)
+            ->where('estado', 'enviado')
+            ->groupBy('campania_id')
+            ->selectRaw('campania_id, COUNT(*) as total')
+            ->pluck('total', 'campania_id');
+
+        $aperturasPorCampania = DB::table('eventos_email')
+            ->join('emails', 'eventos_email.email_id', '=', 'emails.id')
+            ->whereIn('emails.campania_id', $campaniaIds)
+            ->where('eventos_email.tipo_evento', 'apertura')
+            ->groupBy('emails.campania_id')
+            ->selectRaw('emails.campania_id as campania_id, COUNT(DISTINCT eventos_email.email_id) as total')
+            ->pluck('total', 'campania_id');
+
+        $rebotesPorCampania = DB::table('eventos_email')
+            ->join('emails', 'eventos_email.email_id', '=', 'emails.id')
+            ->whereIn('emails.campania_id', $campaniaIds)
+            ->where('eventos_email.tipo_evento', 'rebote')
+            ->groupBy('emails.campania_id')
+            ->selectRaw('emails.campania_id as campania_id, COUNT(*) as total')
+            ->pluck('total', 'campania_id');
+
+        // Clics = emails ÚNICOS que hicieron clic (misma definición que la
+        // tarjeta "Tasa de Clics" del dashboard general).
+        $clicsPorCampania = DB::table('clics_enlaces')
+            ->whereIn('campania_id', $campaniaIds)
+            ->groupBy('campania_id')
+            ->selectRaw('campania_id, COUNT(DISTINCT email_id) as total')
+            ->pluck('total', 'campania_id');
+
+        $data = $campanias->map(function ($c) use ($enviadosPorCampania, $aperturasPorCampania, $rebotesPorCampania, $clicsPorCampania) {
+            return $this->formatearRendimiento(
+                $c->campaña,
+                (int) ($enviadosPorCampania[$c->id] ?? 0),
+                (int) ($aperturasPorCampania[$c->id] ?? 0),
+                (int) ($clicsPorCampania[$c->id] ?? 0),
+                (int) ($rebotesPorCampania[$c->id] ?? 0)
+            );
         });
+
+        return response()->json($data->values()->all());
+    }
+
+    /**
+     * Distribución de clics por enlace (pie chart).
+     * Nota: aquí sí se usa el TOTAL de clics por enlace (no emails únicos),
+     * porque el objetivo de este widget es medir qué enlace concentra más
+     * interacción, no una tasa relativa a enviados. Es un concepto distinto
+     * a "tasa de clics" y no debe compararse contra "enviados".
+     */
+    public function clicsPorEnlace(Request $request)
+    {
+        $limite     = $request->get('limite', 6);
+        $campaniaId = $request->get('campania_id');
+
+        if (!$campaniaId) {
+            $campaniaId = DB::table('campanias')->orderByDesc('created_at')->value('id');
+        }
+
+        $enlaces = DB::table('clics_enlaces')
+            ->join('enlaces_rastreados', 'enlaces_rastreados.id', '=', 'clics_enlaces.enlace_id')
+            ->where('clics_enlaces.campania_id', $campaniaId)
+            ->selectRaw('enlaces_rastreados.url_original, COUNT(*) as total_clics')
+            ->groupBy('enlaces_rastreados.url_original')
+            ->get();
+
+        $agrupados = [];
+        foreach ($enlaces as $enlace) {
+            $dominio = $this->extraerDominio($enlace->url_original);
+            $agrupados[$dominio] = ($agrupados[$dominio] ?? 0) + $enlace->total_clics;
+        }
+
+        $total = array_sum($agrupados);
+        $data  = collect($agrupados)
+            ->map(fn($clics, $nombre) => [
+                'nombre'     => $nombre,
+                'clics'      => $clics,
+                'porcentaje' => $total > 0 ? round(($clics / $total) * 100) : 0,
+            ])
+            ->sortByDesc('clics')
+            ->take($limite)
+            ->values()
+            ->all();
 
         return response()->json($data);
     }
 
-    /**
-     * Distribución de clics por enlace
-     */
-    public function clicsPorEnlace(Request $request)
-    {
-        $limite = $request->get('limite', 6);
-
-        //18-02-4z4c
-        $campaniaId = $request->get('campania_id');
-
-        //18-02-4z4c
-        if (!$campaniaId) {
-            $campaniaId = DB::table('campanias')
-                ->orderByDesc('created_at')
-                ->value('id');
-        }
-
-        // $enlaces = DB::table('enlaces_rastreados')
-        //     ->select('url_original', 'total_clics')
-        //     ->where('total_clics', '>', 0)
-        //     ->get();
-
-        //18-02-4z4c
-        $enlaces = DB::table('enlaces_rastreados')
-            ->select('url_original', 'total_clics')
-            ->where('total_clics', '>', 0)
-            ->where('campania_id', $campaniaId)
-            ->get();
-
-        // Agrupamos por dominio
-        $agrupados = [];
-        foreach ($enlaces as $enlace) {
-            $url = $enlace->url_original;
-
-            if (preg_match('/^(?:https?:\/\/)?(?:www\.)?([^\/?#\.]+)(?:\.[^\/?#]+)?(?:[\/?#]|$)/i', $url, $matches)) {
-                $dominio = ucfirst(strtolower($matches[1]));
-            } else {
-                $dominio = substr($url, 0, 30);
-            }
-
-            $agrupados[$dominio] = ($agrupados[$dominio] ?? 0) + $enlace->total_clics;
-        }
-
-        $data = collect($agrupados)
-            ->map(fn($clics, $nombre) => ['nombre' => $nombre, 'clics' => $clics])
-            ->sortByDesc('clics')
-            ->take($limite);
-
-        $total = $data->sum('clics');
-
-        $data = $data->map(fn($item) => [
-            'nombre' => $item['nombre'],
-            'clics' => $item['clics'],
-            'porcentaje' => $total > 0 ? round(($item['clics'] / $total) * 100) : 0,
-        ]);
-
-        return response()->json($data->values()->all());
-    }
-
     public function listaCampanias()
     {
-        $campanias = DB::table('campanias')
-            ->select('id', 'nombre')
-            ->orderByDesc('created_at')
-            ->get();
-
-        return response()->json($campanias);
+        return response()->json(
+            DB::table('campanias')->select('id', 'nombre')->orderByDesc('created_at')->get()
+        );
     }
+
+    // =========================================================================
+    // DETALLE DE CAMPAÑA
+    // =========================================================================
 
     /**
-     * Dispositivos más usados para abrir emails
+     * Gráficas del detalle de una campaña
+     * (rendimiento + clics por enlace + envíos por día filtrados por fecha)
+     *
+     * CORRECCIÓN: misma fórmula de "clics" que rendimientoCampanias()
+     * (emails únicos / enviados), y aperturas/clics por día ahora se
+     * deduplican por email_id.
      */
-    public function dispositivosMasUsados()
-    {
-        $resultados = DB::table('eventos_email')
-            ->selectRaw("
-            CASE
-                WHEN user_agent REGEXP '(Mobile|Android|iPhone|iPod|BlackBerry|IEMobile|Opera Mini|Windows Phone)'
-                     AND user_agent NOT REGEXP '(Tablet|iPad|Kindle|PlayBook|Silk)' THEN 'Móvil'
-                WHEN user_agent REGEXP '(Tablet|iPad|Kindle|PlayBook|Silk|Nexus 7|Nexus 10)'
-                     OR user_agent LIKE '%Tablet%' THEN 'Tablet'
-                ELSE 'Escritorio'
-            END as dispositivo,
-            COUNT(DISTINCT email_id) as aperturas
-        ")
-            ->where('tipo_evento', 'apertura')
-            ->whereNotNull('user_agent')
-            ->groupBy('dispositivo')
-            ->orderByDesc('aperturas')
-            ->get();
-
-        $total = $resultados->sum('aperturas');
-
-        $movil = $resultados->firstWhere('dispositivo', 'Móvil')->aperturas ?? 0;
-
-        return response()->json([
-            'dispositivo_principal' => $resultados->first()->dispositivo ?? 'Escritorio',
-            'porcentaje_movil' => $total > 0 ? round(($movil / $total) * 100) : 0,
-            'distribucion' => $resultados->map(fn($item) => [
-                'dispositivo' => $item->dispositivo,
-                'porcentaje' => $total > 0 ? round(($item->aperturas / $total) * 100) : 0,
-            ]),
-        ]);
-    }
-
-    /**
-     * Tiempo promedio de apertura después del envío
-     */
-    public function tiempoPromedioApertura()
-    {
-        $resultado = DB::table('eventos_email as aperturas')
-            ->select(
-                DB::raw('AVG(TIMESTAMPDIFF(MINUTE, emails.fecha_entrega, aperturas.fecha_evento)) as minutos_promedio')
-            )
-            ->join('emails', 'aperturas.email_id', '=', 'emails.id')
-            ->where('aperturas.tipo_evento', 'apertura')
-            ->whereNotNull('emails.fecha_entrega')
-            ->whereNotNull('aperturas.fecha_evento')
-            ->first();
-
-        $horas = $resultado->minutos_promedio ? round($resultado->minutos_promedio / 60, 1) : 2.3;
-
-        return response()->json([
-            'horas' => $horas,
-            'formato' => $horas . ' horas',
-        ]);
-    }
-
-    /**
-     * Campañas activas actualmente
-     */
-    public function campaniasActivas()
-    {
-        $activas = DB::table('campanias')
-            ->whereIn('estado', ['programada', 'en_proceso'])
-            ->count();
-
-        $total = DB::table('campanias')->count();
-
-        return response()->json([
-            'activas' => $activas,
-            'total' => $total,
-            'porcentaje_activas' => $total > 0 ? round(($activas / $total) * 100) : 0,
-        ]);
-    }
-
-    /**
-     * Resumen rápido con todas las métricas adicionales
-     */
-    public function resumenRapido()
-    {
-        $tiempoResponse = $this->tiempoPromedioApertura();
-        $dispositivosResponse = $this->dispositivosMasUsados();
-        $campaniasResponse = $this->campaniasActivas();
-
-        $tiempo = $tiempoResponse->getData(true);
-        $dispositivos = $dispositivosResponse->getData(true);
-        $campanias = $campaniasResponse->getData(true);
-
-        // Icono dinámico según el dispositivo que más aperturas tuvo
-        $iconoDispositivo = match ($dispositivos['dispositivo_principal'] ?? 'Escritorio') {
-            'Móvil' => 'Smartphone',
-            'Tablet' => 'Tablet',
-            'Escritorio' => 'Monitor',
-            default => 'Smartphone',
-        };
-
-        return response()->json([
-            [
-                'titulo' => 'Tiempo Promedio de Apertura',
-                'valor' => $tiempo['formato'],
-                'icono' => 'Clock',
-                'color' => 'text-[#38BDF8]',
-                'bgColor' => 'bg-[#38BDF8]/10',
-            ],
-            [
-                'titulo' => 'Dispositivos Más Usados',
-                'valor' => ($dispositivos['porcentaje_movil'] ?? 0) . '% Móvil',
-                'icono' => $iconoDispositivo,
-                'color' => 'text-[#0FB9B1]',
-                'bgColor' => 'bg-[#0FB9B1]/10',
-            ],
-            [
-                'titulo' => 'Campañas Activas',
-                'valor' => $campanias['activas'] ?? 0,
-                'icono' => 'Mail',
-                'color' => 'text-[#C4B5FD]',
-                'bgColor' => 'bg-[#C4B5FD]/10',
-            ],
-        ]);
-    }
-
-    /**
-     * Métodos auxiliares
-     */
-    private function getFechaInicioPorRango($rango)
-    {
-        switch ($rango) {
-            case 'hoy':
-                return now()->startOfDay();
-            case '7dias':
-                return now()->subDays(6)->startOfDay();
-            case '30dias':
-                return now()->subDays(29)->startOfDay();
-            case '3meses':
-                return now()->subMonths(3)->startOfDay();
-            case 'anio':
-                return now()->startOfYear();
-            default:
-                return now()->subDays(6)->startOfDay();
-        }
-    }
-
-    private function calcularTendencias($rango)
-    {
-        //statc
-        return [
-            'enviados' => ['cambio' => '+20.1%', 'tendencia' => 'up'],
-            'apertura' => ['cambio' => '+2.3%', 'tendencia' => 'up'],
-            'clics' => ['cambio' => '+0.5%', 'tendencia' => 'up'],
-            'rebotes' => ['cambio' => '-0.3%', 'tendencia' => 'down'],
-        ];
-    }
-
-    private function getNombreDiaEspañol($diaIngles)
-    {
-        $dias = [
-            'Mon' => 'Lun',
-            'Tue' => 'Mar',
-            'Wed' => 'Mié',
-            'Thu' => 'Jue',
-            'Fri' => 'Vie',
-            'Sat' => 'Sáb',
-            'Sun' => 'Dom',
-        ];
-        return $dias[$diaIngles] ?? $diaIngles;
-    }
-
-
-
-    //!Endpoints nuevas agregadas exclusivamente para
-    //!el detalle de cada campaña.
-    // 1. Envíos por día filtrado por campaña
-    public function enviosPorDiaCampania(Request $request)
+    public function obtenerGraficasCampania(Request $request)
     {
         $campaniaId = $request->get('campania_id');
-        $desde = $request->get('desde'); // "2026-02-01"
-        $hasta = $request->get('hasta'); // "2026-02-28"
+        $desde      = $request->get('desde');
+        $hasta      = $request->get('hasta');
 
-        // Si no viene rango, usar los últimos 30 días
-        $fechaInicio = $desde ? \Carbon\Carbon::parse($desde)->startOfDay() : now()->subDays(29)->startOfDay();
-        $fechaFin = $hasta ? \Carbon\Carbon::parse($hasta)->endOfDay() : now()->endOfDay();
+        $rendimiento = [$this->calcularRendimientoCampania($campaniaId)];
 
-        $enviadosPorDia = DB::table('emails')
-            ->selectRaw('DATE(created_at) as dia, COUNT(*) as enviados')
-            ->where('campania_id', $campaniaId)
-            ->whereBetween('created_at', [$fechaInicio, $fechaFin])
-            ->groupByRaw('DATE(created_at)')
-            ->pluck('enviados', 'dia');
+        // --- Clics por enlace ---
+        $enlacesRaw = DB::table('clics_enlaces')
+            ->join('enlaces_rastreados', 'enlaces_rastreados.id', '=', 'clics_enlaces.enlace_id')
+            ->where('clics_enlaces.campania_id', $campaniaId)
+            ->selectRaw('enlaces_rastreados.url_original, COUNT(*) as total_clics')
+            ->groupBy('enlaces_rastreados.url_original')
+            ->get();
 
-        $aperturasPorDia = DB::table('emails')
-            ->join('eventos_email as ev', function ($join) {
-                $join->on('ev.email_id', '=', 'emails.id')
-                    ->where('ev.tipo_evento', 'apertura');
-            })
-            ->selectRaw('DATE(emails.created_at) as dia, COUNT(ev.id) as abiertos')
-            ->where('emails.campania_id', $campaniaId)
-            ->whereBetween('emails.created_at', [$fechaInicio, $fechaFin])
-            ->groupByRaw('DATE(emails.created_at)')
-            ->pluck('abiertos', 'dia');
+        $agrupados  = [];
+        foreach ($enlacesRaw as $e) {
+            $d = $this->extraerDominio($e->url_original);
+            $agrupados[$d] = ($agrupados[$d] ?? 0) + $e->total_clics;
+        }
+        $totalCl = array_sum($agrupados);
+        $clicsPorEnlace = collect($agrupados)
+            ->map(fn($c, $n) => ['nombre' => $n, 'clics' => $c, 'porcentaje' => $totalCl > 0 ? round(($c / $totalCl) * 100) : 0])
+            ->sortByDesc('clics')->take(6)->values()->all();
 
-        $clicsPorDia = DB::table('clics_enlaces')
-            ->selectRaw('DATE(fecha_click) as dia, COUNT(*) as clics')
-            ->where('campania_id', $campaniaId)
-            ->whereBetween('fecha_click', [$fechaInicio, $fechaFin])
-            ->groupByRaw('DATE(fecha_click)')
-            ->pluck('clics', 'dia');
+        // --- Envíos por día ---
+        $fechaInicio = $desde ? Carbon::parse($desde)->startOfDay() : now()->subDays(29)->startOfDay();
+        $fechaFin    = $hasta ? Carbon::parse($hasta)->endOfDay()   : now()->endOfDay();
 
-        $diasUnicos = $enviadosPorDia->keys()
-            ->merge($aperturasPorDia->keys())
-            ->merge($clicsPorDia->keys())
-            ->unique()->sort()->values();
+        $enviosPorDia = $this->calcularEnviosPorDiaCampania($campaniaId, $fechaInicio, $fechaFin);
 
-        $data = $diasUnicos->map(fn($dia) => [
-            'dia' => date('d/m', strtotime($dia)),
-            'enviados' => (int) ($enviadosPorDia[$dia] ?? 0),
-            'abiertos' => (int) ($aperturasPorDia[$dia] ?? 0),
-            'clics' => (int) ($clicsPorDia[$dia] ?? 0),
+        return response()->json([
+            'rendimiento'    => $rendimiento,
+            'clicsPorEnlace' => $clicsPorEnlace,
+            'enviosPorDia'   => $enviosPorDia,
         ]);
-
-        return response()->json($data->values()->all());
     }
 
-    // 2. Tendencia mensual filtrada por campaña
+    public function enviosPorDiaCampania(Request $request)
+    {
+        $campaniaId  = $request->get('campania_id');
+        $desde       = $request->get('desde');
+        $hasta       = $request->get('hasta');
+        $fechaInicio = $desde ? Carbon::parse($desde)->startOfDay() : now()->subDays(29)->startOfDay();
+        $fechaFin    = $hasta ? Carbon::parse($hasta)->endOfDay()   : now()->endOfDay();
+
+        return response()->json($this->calcularEnviosPorDiaCampania($campaniaId, $fechaInicio, $fechaFin));
+    }
+
+    /**
+     * CORRECCIÓN: aperturas y clics por mes ahora cuentan emails únicos
+     * (antes contaban filas/eventos crudos, inflando el número si un
+     * contacto abría el mismo correo varias veces).
+     */
     public function tendenciaMensualCampania(Request $request)
     {
         $campaniaId = $request->get('campania_id');
 
         $data = DB::table('emails')
-            ->select(
-                DB::raw('DATE_FORMAT(created_at, "%Y-%m") as mes_key'),
-                DB::raw('DATE_FORMAT(created_at, "%b %Y") as mes'),
-                DB::raw('COUNT(*) as enviados')
-            )
-            ->where('campania_id', $campaniaId)
-            ->groupBy(DB::raw('DATE_FORMAT(created_at, "%Y-%m")'), DB::raw('DATE_FORMAT(created_at, "%b %Y")'))
-            ->orderBy('mes_key')
-            ->get();
+            ->select(DB::raw('DATE_FORMAT(fecha_envio, "%Y-%m") as mes_key'), DB::raw('DATE_FORMAT(fecha_envio, "%b %Y") as mes'), DB::raw('COUNT(*) as enviados'))
+            ->where('campania_id', $campaniaId)->where('estado', 'enviado')
+            ->groupBy(DB::raw('DATE_FORMAT(fecha_envio, "%Y-%m")'), DB::raw('DATE_FORMAT(fecha_envio, "%b %Y")'))->orderBy('mes_key')->get();
 
-        $emailIds = DB::table('emails')
-            ->where('campania_id', $campaniaId)
-            ->pluck('id');
+        $emailIds = DB::table('emails')->where('campania_id', $campaniaId)->where('estado', 'enviado')->pluck('id');
 
         $aperturasPorMes = DB::table('eventos_email')
-            ->select(DB::raw('DATE_FORMAT(created_at, "%Y-%m") as mes_key'), DB::raw('COUNT(*) as total'))
-            ->whereIn('email_id', $emailIds)
-            ->where('tipo_evento', 'apertura')
-            ->groupBy(DB::raw('DATE_FORMAT(created_at, "%Y-%m")'))
-            ->pluck('total', 'mes_key');
+            ->select(DB::raw('DATE_FORMAT(fecha_evento, "%Y-%m") as mes_key'), DB::raw('COUNT(DISTINCT email_id) as total'))
+            ->whereIn('email_id', $emailIds)->where('tipo_evento', 'apertura')
+            ->groupBy(DB::raw('DATE_FORMAT(fecha_evento, "%Y-%m")'))->pluck('total', 'mes_key');
 
         $clicsPorMes = DB::table('clics_enlaces')
-            ->select(DB::raw('DATE_FORMAT(fecha_click, "%Y-%m") as mes_key'), DB::raw('COUNT(*) as total'))
+            ->select(DB::raw('DATE_FORMAT(fecha_click, "%Y-%m") as mes_key'), DB::raw('COUNT(DISTINCT email_id) as total'))
             ->where('campania_id', $campaniaId)
-            ->groupBy(DB::raw('DATE_FORMAT(fecha_click, "%Y-%m")'))
-            ->pluck('total', 'mes_key');
+            ->groupBy(DB::raw('DATE_FORMAT(fecha_click, "%Y-%m")'))->pluck('total', 'mes_key');
 
         $result = $data->map(fn($row) => [
-            'mes' => $row->mes,
-            'enviados' => (int) $row->enviados,
+            'mes'       => $row->mes,
+            'enviados'  => (int) $row->enviados,
             'aperturas' => (int) ($aperturasPorMes[$row->mes_key] ?? 0),
-            'clics' => (int) ($clicsPorMes[$row->mes_key] ?? 0),
+            'clics'     => (int) ($clicsPorMes[$row->mes_key]    ?? 0),
         ]);
 
         return response()->json($result);
     }
 
-    // 3. Clics por enlace filtrado por campaña (ya lo tienes, solo agrégalo como alias)
     public function clicsPorEnlaceCampania(Request $request)
     {
-        $campaniaId = $request->get('campania_id');
-        $limite = $request->get('limite', 6);
-
-        $enlaces = DB::table('enlaces_rastreados')
-            ->select('url_original', 'total_clics')
-            ->where('total_clics', '>', 0)
-            ->where('campania_id', $campaniaId)
-            ->get();
-
-        $agrupados = [];
-        foreach ($enlaces as $enlace) {
-            $url = $enlace->url_original;
-            if (preg_match('/^(?:https?:\/\/)?(?:www\.)?([^\/?#\.]+)(?:\.[^\/?#]+)?(?:[\/?#]|$)/i', $url, $matches)) {
-                $dominio = ucfirst(strtolower($matches[1]));
-            } else {
-                $dominio = substr($url, 0, 30);
-            }
-            $agrupados[$dominio] = ($agrupados[$dominio] ?? 0) + $enlace->total_clics;
-        }
-
-        $data = collect($agrupados)
-            ->map(fn($clics, $nombre) => ['nombre' => $nombre, 'clics' => $clics])
-            ->sortByDesc('clics')
-            ->take($limite);
-
-        $total = $data->sum('clics');
-        $data = $data->map(fn($item) => [
-            'nombre' => $item['nombre'],
-            'clics' => $item['clics'],
-            'porcentaje' => $total > 0 ? round(($item['clics'] / $total) * 100) : 0,
-        ]);
-
-        return response()->json($data->values()->all());
+        return $this->clicsPorEnlace($request);
     }
 
-    // 4. Rendimiento general de la campaña (para el bar chart)
     public function rendimientoCampania(Request $request)
     {
         $campaniaId = $request->get('campania_id');
+        return response()->json([$this->calcularRendimientoCampania($campaniaId)]);
+    }
 
-        $emailIds = DB::table('emails')
-            ->where('campania_id', $campaniaId)
-            ->pluck('id');
+    // =========================================================================
+    // WIDGETS DE RESUMEN
+    // =========================================================================
 
-        $enviados = $emailIds->count();
-        $aperturas = DB::table('eventos_email')->whereIn('email_id', $emailIds)->where('tipo_evento', 'apertura')->count();
-        $rebotes = DB::table('eventos_email')->whereIn('email_id', $emailIds)->where('tipo_evento', 'rebote')->count();
-        $clics = DB::table('clics_enlaces')->where('campania_id', $campaniaId)->count();
-        $totalEnlaces = DB::table('enlaces_rastreados')->where('campania_id', $campaniaId)->count();
-        $totalPosible = $enviados * $totalEnlaces;
+    /**
+     * CORRECCIÓN: antes clasificaba dispositivo POR EVENTO, así que un
+     * contacto que abría el mismo correo desde el celular y luego desde la
+     * PC se contaba en las dos categorías a la vez (los porcentajes podían
+     * sumar más de 100%). Ahora solo se usa la PRIMERA apertura de cada
+     * email para clasificar el dispositivo, así cada email cuenta una sola
+     * vez.
+     *
+     * Ahora también acepta opcionalmente ?rango= para filtrar por el mismo
+     * período que las tarjetas superiores del dashboard.
+     */
+    public function dispositivosMasUsados(Request $request)
+    {
+        $rango       = $request->get('rango');
+        $fechaInicio = $rango ? $this->getFechaInicioPorRango($rango) : null;
+
+        $primerosIds = DB::table('eventos_email')
+            ->selectRaw('MIN(id) as id')
+            ->where('tipo_evento', 'apertura')
+            ->whereNotNull('user_agent')
+            ->when($fechaInicio, fn($q) => $q->where('fecha_evento', '>=', $fechaInicio))
+            ->groupBy('email_id');
+
+        $resultados = DB::table('eventos_email')
+            ->joinSub($primerosIds, 'primeros', 'eventos_email.id', '=', 'primeros.id')
+            ->selectRaw("
+                CASE
+                    WHEN eventos_email.user_agent REGEXP '(Mobile|Android|iPhone|iPod|BlackBerry|IEMobile|Opera Mini|Windows Phone)'
+                         AND eventos_email.user_agent NOT REGEXP '(Tablet|iPad|Kindle|PlayBook|Silk)' THEN 'Móvil'
+                    WHEN eventos_email.user_agent REGEXP '(Tablet|iPad|Kindle|PlayBook|Silk|Nexus 7|Nexus 10)'
+                         OR eventos_email.user_agent LIKE '%Tablet%' THEN 'Tablet'
+                    ELSE 'Escritorio'
+                END as dispositivo,
+                COUNT(*) as aperturas
+            ")
+            ->groupBy('dispositivo')
+            ->orderByDesc('aperturas')
+            ->get();
+
+        $total = $resultados->sum('aperturas');
+        $movil = $resultados->firstWhere('dispositivo', 'Móvil')->aperturas ?? 0;
 
         return response()->json([
-            [
-                'campaña' => DB::table('campanias')->where('id', $campaniaId)->value('nombre'),
-                'enviados' => $enviados,
-                'apertura' => $enviados > 0 ? round(($aperturas / $enviados) * 100, 1) : 0,
-                'clics' => $totalPosible > 0 ? round(($clics / $totalPosible) * 100, 1) : 0,
-                'rebotes' => $enviados > 0 ? round(($rebotes / $enviados) * 100, 1) : 0,
-            ]
+            'dispositivo_principal' => $resultados->first()->dispositivo ?? 'Escritorio',
+            'porcentaje_movil'      => $total > 0 ? round(($movil / $total) * 100) : 0,
+            'distribucion'          => $resultados->map(fn($i) => [
+                'dispositivo' => $i->dispositivo,
+                'porcentaje'  => $total > 0 ? round(($i->aperturas / $total) * 100) : 0,
+            ]),
         ]);
     }
 
+    /**
+     * CORRECCIÓN: antes promediaba el tiempo hasta CADA evento de apertura,
+     * así que un contacto que abre el correo 5 veces sesgaba el promedio
+     * hacia sus propios reaperturas. Ahora solo se toma la PRIMERA apertura
+     * de cada email.
+     */
+    public function tiempoPromedioApertura(Request $request)
+    {
+        $rango       = $request->get('rango');
+        $fechaInicio = $rango ? $this->getFechaInicioPorRango($rango) : null;
 
+        $primeraApertura = DB::table('eventos_email')
+            ->selectRaw('email_id, MIN(fecha_evento) as primera_apertura')
+            ->where('tipo_evento', 'apertura')
+            ->when($fechaInicio, fn($q) => $q->where('fecha_evento', '>=', $fechaInicio))
+            ->groupBy('email_id');
 
+        $resultado = DB::table('emails')
+            ->joinSub($primeraApertura, 'primeras', 'emails.id', '=', 'primeras.email_id')
+            ->whereNotNull('emails.fecha_envio')
+            ->selectRaw('AVG(TIMESTAMPDIFF(MINUTE, emails.fecha_envio, primeras.primera_apertura)) as minutos_promedio')
+            ->first();
 
+        $horas = $resultado->minutos_promedio ? round($resultado->minutos_promedio / 60, 1) : null;
 
+        return response()->json([
+            'horas'   => $horas,
+            'formato' => $horas !== null ? $horas . ' horas' : 'Sin datos',
+        ]);
+    }
 
+    public function campaniasActivas()
+    {
+        $activas = DB::table('campanias')->whereIn('estado', ['programada', 'en_proceso'])->count();
+        $total   = DB::table('campanias')->count();
 
+        return response()->json([
+            'activas'            => $activas,
+            'total'              => $total,
+            'porcentaje_activas' => $total > 0 ? round(($activas / $total) * 100) : 0,
+        ]);
+    }
 
+    public function resumenRapido(Request $request)
+    {
+        $tiempo       = $this->tiempoPromedioApertura($request)->getData(true);
+        $dispositivos = $this->dispositivosMasUsados($request)->getData(true);
+        $campanias    = $this->campaniasActivas()->getData(true);
 
+        $iconoDispositivo = match ($dispositivos['dispositivo_principal'] ?? 'Escritorio') {
+            'Móvil'     => 'Smartphone',
+            'Tablet'    => 'Tablet',
+            default      => 'Monitor',
+        };
 
+        return response()->json([
+            ['titulo' => 'Tiempo Promedio de Apertura', 'valor' => $tiempo['formato'],                              'icono' => 'Clock',          'color' => 'text-[#38BDF8]', 'bgColor' => 'bg-[#38BDF8]/10'],
+            ['titulo' => 'Dispositivos Más Usados',     'valor' => ($dispositivos['porcentaje_movil'] ?? 0) . '% Móvil', 'icono' => $iconoDispositivo, 'color' => 'text-[#0FB9B1]', 'bgColor' => 'bg-[#0FB9B1]/10'],
+            ['titulo' => 'Campañas Activas',            'valor' => $campanias['activas'] ?? 0,                     'icono' => 'Mail',           'color' => 'text-[#C4B5FD]', 'bgColor' => 'bg-[#C4B5FD]/10'],
+        ]);
+    }
 
+    // =========================================================================
+    // HELPERS PRIVADOS
+    // =========================================================================
 
+    private function getFechaInicioPorRango($rango): Carbon
+    {
+        return match ($rango) {
+            'hoy'    => now()->startOfDay(),
+            '7dias'  => now()->subDays(6)->startOfDay(),
+            '30dias' => now()->subDays(29)->startOfDay(),
+            '3meses' => now()->subMonths(3)->startOfDay(),
+            'anio'   => now()->startOfYear(),
+            default  => now()->subDays(6)->startOfDay(),
+        };
+    }
 
+    /**
+     * Calcula el rendimiento (enviados/apertura/clics/rebotes) de UNA
+     * campaña, usando la misma fórmula de clics que rendimientoCampanias():
+     * emails únicos que dieron clic / enviados. Centralizado aquí para que
+     * rendimientoCampania() y obtenerGraficasCampania() nunca se desincronicen.
+     */
+    private function calcularRendimientoCampania($campaniaId): array
+    {
+        $nombre   = DB::table('campanias')->where('id', $campaniaId)->value('nombre');
+        $emailIds = DB::table('emails')->where('campania_id', $campaniaId)->where('estado', 'enviado')->pluck('id');
+        $enviados = $emailIds->count();
 
+        $aperturas = DB::table('eventos_email')->whereIn('email_id', $emailIds)->where('tipo_evento', 'apertura')->distinct('email_id')->count('email_id');
+        $rebotes   = DB::table('eventos_email')->whereIn('email_id', $emailIds)->where('tipo_evento', 'rebote')->count();
+        $clics     = DB::table('clics_enlaces')->where('campania_id', $campaniaId)->distinct('email_id')->count('email_id');
+
+        return $this->formatearRendimiento($nombre, $enviados, $aperturas, $clics, $rebotes);
+    }
+
+    private function formatearRendimiento(string $campania, int $enviados, int $aperturas, int $clics, int $rebotes): array
+    {
+        return [
+            'campaña'  => $campania,
+            'enviados' => $enviados,
+            'apertura' => $enviados > 0 ? round(($aperturas / $enviados) * 100, 1) : 0,
+            'clics'    => $enviados > 0 ? round(($clics / $enviados) * 100, 1) : 0,
+            'rebotes'  => $enviados > 0 ? round(($rebotes / $enviados) * 100, 1) : 0,
+        ];
+    }
+
+    /**
+     * Envíos/aperturas/clics por día de UNA campaña, en un rango de fechas.
+     * Aperturas y clics deduplicados por email_id (ver corrección en
+     * enviosPorDia()).
+     */
+    private function calcularEnviosPorDiaCampania($campaniaId, Carbon $fechaInicio, Carbon $fechaFin): array
+    {
+        $enviadosPorDia = DB::table('emails')
+            ->selectRaw('DATE(fecha_envio) as dia, COUNT(*) as enviados')
+            ->where('campania_id', $campaniaId)->where('estado', 'enviado')
+            ->whereBetween('fecha_envio', [$fechaInicio, $fechaFin])
+            ->groupByRaw('DATE(fecha_envio)')->pluck('enviados', 'dia');
+
+        $aperturasPorDia = DB::table('eventos_email')
+            ->join('emails as em', 'eventos_email.email_id', '=', 'em.id')
+            ->selectRaw('DATE(eventos_email.fecha_evento) as dia, COUNT(DISTINCT eventos_email.email_id) as abiertos')
+            ->where('em.campania_id', $campaniaId)->where('eventos_email.tipo_evento', 'apertura')
+            ->whereBetween('eventos_email.fecha_evento', [$fechaInicio, $fechaFin])
+            ->groupByRaw('DATE(eventos_email.fecha_evento)')->pluck('abiertos', 'dia');
+
+        $clicsPorDia = DB::table('clics_enlaces')
+            ->selectRaw('DATE(fecha_click) as dia, COUNT(DISTINCT email_id) as clics')
+            ->where('campania_id', $campaniaId)
+            ->whereBetween('fecha_click', [$fechaInicio, $fechaFin])
+            ->groupByRaw('DATE(fecha_click)')->pluck('clics', 'dia');
+
+        $diasUnicos = $enviadosPorDia->keys()->merge($aperturasPorDia->keys())->merge($clicsPorDia->keys())->unique()->sort()->values();
+
+        return $diasUnicos->map(fn($dia) => [
+            'dia'      => date('d/m', strtotime($dia)),
+            'enviados' => (int) ($enviadosPorDia[$dia]  ?? 0),
+            'abiertos' => (int) ($aperturasPorDia[$dia] ?? 0),
+            'clics'    => (int) ($clicsPorDia[$dia]     ?? 0),
+        ])->values()->all();
+    }
+
+    /**
+     * Calcula tendencias reales comparando período actual vs período anterior de igual duración.
+     */
+    private function calcularTendencias($rango, Carbon $fechaInicio): array
+    {
+        $duracion            = (int) now()->diffInDays($fechaInicio) + 1;
+        $fechaAnteriorInicio = $fechaInicio->copy()->subDays($duracion);
+        $fechaAnteriorFin    = $fechaInicio->copy()->subSecond();
+
+        // Período actual
+        $envA  = DB::table('emails')->where('estado', 'enviado')->where('fecha_envio', '>=', $fechaInicio)->count();
+        $aprA  = DB::table('eventos_email')->where('tipo_evento', 'apertura')->where('fecha_evento', '>=', $fechaInicio)->distinct('email_id')->count('email_id');
+        $clkA  = DB::table('clics_enlaces')->where('fecha_click', '>=', $fechaInicio)->distinct('email_id')->count('email_id');
+        $rebA  = DB::table('eventos_email')->where('tipo_evento', 'rebote')->where('fecha_evento', '>=', $fechaInicio)->count();
+
+        // Período anterior
+        $envP  = DB::table('emails')->where('estado', 'enviado')->whereBetween('fecha_envio', [$fechaAnteriorInicio, $fechaAnteriorFin])->count();
+        $aprP  = DB::table('eventos_email')->where('tipo_evento', 'apertura')->whereBetween('fecha_evento', [$fechaAnteriorInicio, $fechaAnteriorFin])->distinct('email_id')->count('email_id');
+        $clkP  = DB::table('clics_enlaces')->whereBetween('fecha_click', [$fechaAnteriorInicio, $fechaAnteriorFin])->distinct('email_id')->count('email_id');
+        $rebP  = DB::table('eventos_email')->where('tipo_evento', 'rebote')->whereBetween('fecha_evento', [$fechaAnteriorInicio, $fechaAnteriorFin])->count();
+
+        return [
+            'enviados' => $this->calcularCambio($envA, $envP),
+            'apertura' => $this->calcularCambio(
+                $envA > 0 ? round(($aprA / $envA) * 100, 1) : 0,
+                $envP > 0 ? round(($aprP / $envP) * 100, 1) : 0
+            ),
+            'clics'    => $this->calcularCambio(
+                $envA > 0 ? round(($clkA / $envA) * 100, 1) : 0,
+                $envP > 0 ? round(($clkP / $envP) * 100, 1) : 0
+            ),
+            'rebotes'  => $this->calcularCambio(
+                $envA > 0 ? round(($rebA / $envA) * 100, 1) : 0,
+                $envP > 0 ? round(($rebP / $envP) * 100, 1) : 0,
+                true // rebotes: subir es malo
+            ),
+        ];
+    }
+
+    private function calcularCambio(float $actual, float $anterior, bool $invertir = false): array
+    {
+        if ($anterior == 0) {
+            $t = $actual > 0 ? ($invertir ? 'down' : 'up') : 'neutral';
+            return ['cambio' => $actual > 0 ? '+∞' : '0%', 'tendencia' => $t];
+        }
+        $pct = round((($actual - $anterior) / $anterior) * 100, 1);
+        $tendencia = match (true) {
+            $pct > 0  => $invertir ? 'down' : 'up',
+            $pct < 0  => $invertir ? 'up'   : 'down',
+            default   => 'neutral',
+        };
+        return ['cambio' => ($pct >= 0 ? '+' : '') . $pct . '%', 'tendencia' => $tendencia];
+    }
+
+    private function extraerDominio(string $url): string
+    {
+        if (preg_match('/^(?:https?:\/\/)?(?:www\.)?([^\/?#\.]+)(?:\.[^\/?#]+)?(?:[\/?#]|$)/i', $url, $m)) {
+            return ucfirst(strtolower($m[1]));
+        }
+        return substr($url, 0, 30);
+    }
+
+    private function getNombreDiaEspañol(string $diaIngles): string
+    {
+        return ['Mon' => 'Lun', 'Tue' => 'Mar', 'Wed' => 'Mié', 'Thu' => 'Jue', 'Fri' => 'Vie', 'Sat' => 'Sáb', 'Sun' => 'Dom'][$diaIngles] ?? $diaIngles;
+    }
 }

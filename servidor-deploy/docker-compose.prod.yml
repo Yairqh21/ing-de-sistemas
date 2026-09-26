@@ -9,7 +9,8 @@ services:
     expose:
       - "80"
     depends_on:
-      - db
+      db:
+        condition: service_healthy
     networks:
       - t430_network
     labels:
@@ -29,8 +30,10 @@ services:
     command: php artisan queue:work --sleep=3 --tries=3 --timeout=90
     env_file: .env
     depends_on:
-      - db
-      - redis
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
     networks:
       - t430_network
     deploy:

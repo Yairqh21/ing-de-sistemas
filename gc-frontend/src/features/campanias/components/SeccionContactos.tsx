@@ -65,7 +65,7 @@ const clasificarLink = (url: string): TipoLink => {
     return "redes";
   if (u.includes("wa.me") || u.includes("whatsapp.com") || u.includes("api.whatsapp"))
     return "whatsapp";
-  if (u.includes("miweb.com")) return "web";
+  if (u.includes("yersonqh.com")) return "web";
   return "otro";
 };
 
@@ -102,7 +102,7 @@ const BADGE_CONFIG: Record<
     icon: <Share2 className="w-3 h-3" />,
   },
   web: {
-    label: "Web",
+    label: "Link",
     bg: "bg-[#6366F1]/10",
     text: "text-[#6366F1]",
     icon: <Globe className="w-3 h-3" />,
@@ -174,10 +174,9 @@ const ContactoCard: React.FC<{
       className={`
         relative rounded-xl border p-4 flex flex-col gap-3 overflow-hidden
         transition-all duration-200 hover:shadow-md hover:-translate-y-0.5
-        ${
-          abierto
-            ? "bg-gradient-to-br from-[#00f5b8]/10 via-[#01D69D]/5 to-[#00c38a]/10 border-[#01D69D]/30"
-            : "bg-white border-[#E5E7EB]"
+        ${abierto
+          ? "bg-gradient-to-br from-[#00f5b8]/10 via-[#01D69D]/5 to-[#00c38a]/10 border-[#01D69D]/30"
+          : "bg-white border-[#E5E7EB]"
         }
       `}
     >
@@ -244,7 +243,7 @@ const ContactoCard: React.FC<{
         <div className="text-[10px] font-medium text-[#9CA3AF] uppercase tracking-wide mb-1.5">
           Estado / Enlaces
         </div>
-        
+
         {contacto.subscribed === false || contacto.contacto_estado === 'inactivo' ? (
           <div className="flex items-center gap-1.5 text-[11px] text-red-500 font-medium mb-1 bg-red-50 px-2 py-0.5 rounded-full inline-flex">
             <XCircle className="w-3 h-3" />
@@ -377,7 +376,7 @@ const SeccionContactos: React.FC<{ metricas: Metricas }> = ({ metricas }) => {
           const cfg = f.valor !== "todos" && f.valor !== "desuscritos" ? BADGE_CONFIG[f.valor as TipoLink] : null;
           const activo = filtro === f.valor;
           const isDesuscrito = f.valor === "desuscritos";
-          
+
           return (
             <button
               key={f.valor}
@@ -386,14 +385,13 @@ const SeccionContactos: React.FC<{ metricas: Metricas }> = ({ metricas }) => {
                 setPage(1);
               }}
               className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium transition-all border
-                ${
-                  activo
-                    ? cfg
-                      ? `${cfg.bg} ${cfg.text} border-current`
-                      : isDesuscrito 
-                        ? "bg-red-50 text-red-600 border-red-200" 
-                        : "bg-[#1F2933] text-white border-[#1F2933]"
-                    : "bg-white text-[#6B7280] border-[#E5E7EB] hover:border-[#9CA3AF]"
+                ${activo
+                  ? cfg
+                    ? `${cfg.bg} ${cfg.text} border-current`
+                    : isDesuscrito
+                      ? "bg-red-50 text-red-600 border-red-200"
+                      : "bg-[#1F2933] text-white border-[#1F2933]"
+                  : "bg-white text-[#6B7280] border-[#E5E7EB] hover:border-[#9CA3AF]"
                 }`}
             >
               {isDesuscrito && <XCircle className="w-3.5 h-3.5" />}

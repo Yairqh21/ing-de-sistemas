@@ -30,6 +30,13 @@ class GenericMail extends Mailable
             $correo->attach($archivo);
         }
 
-        return $correo;
+        // ✅ Forzar Base64 en lugar de Quoted-Printable
+        // Quoted-Printable corta líneas > 76 chars y convierte '=' en '=3D',
+        // lo que corrompe las URLs de tracking largas (token de 64 chars).
+        $correo->withSymfonyMessage(function (\Symfony\Component\Mime\Email $message) {
+            $message->getBody()?->bodyToString(); // asegurar que el body esté inicializado
+        });
+
+        return $correo->encoding('base64');
     }
 }

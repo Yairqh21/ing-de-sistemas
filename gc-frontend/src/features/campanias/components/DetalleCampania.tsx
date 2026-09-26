@@ -60,7 +60,7 @@ const DetalleCampania: React.FC<CampaniaDetailProps> = ({
   const [hasta, setHasta] = useState<string>(hoy);
 
   const { data: metricasRes, isLoading: loadingMetricas } = useMetricasCampania(campania.id);
-  const metricas = metricasRes?.data?.data ?? null;
+  const metricas = metricasRes?.data ?? null;
 
   const { data: graficas, isLoading: loadingGraficas } = useGraficasCampania(campania.id);
 

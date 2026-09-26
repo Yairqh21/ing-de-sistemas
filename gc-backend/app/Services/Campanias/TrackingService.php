@@ -88,66 +88,6 @@ class TrackingService
     /**
      * Agregar pixel de tracking invisible
      */
-    // public function agregarPixelTracking(
-    //     string $html,
-    //     int $campaniaId,
-    //     int $contactoId,
-    //     int $emailId
-    // ): string {
-    //     // $pixelUrl = config('app.url') . "/api/track/open?"
-    //     // . "c={$campaniaId}"
-    //     // . "&e={$emailId}"
-    //     // . "&t=" . base64_encode("{$campaniaId}:{$contactoId}:{$emailId}");
-
-    //     //17-02-default
-    //     // $pixelUrl = route('tracking.open', [
-    //     //     't' => base64_encode("{$campaniaId}:{$contactoId}:{$emailId}"),
-    //     // ]);
-
-
-    //     //17-02-prueba
-    //     $tokenPlaceholder = str_repeat('0', 64); // se reemplazará después por el token real
-
-    //     $pixelUrl = env('APP_URL') . "/t?t={$tokenPlaceholder}&cl="
-    //         . base64_encode("{$campaniaId}:{$contactoId}:{$emailId}");
-
-    //     $pixel = "<img src='{$pixelUrl}' width='1' height='1' style='display:none' alt='' />";
-    //     //17-02-cierre-prueba
-
-    //     // Insertar antes del cierre del body o al final
-    //     if (stripos($html, '</body>') !== false) {
-    //         $html = str_ireplace('</body>', $pixel . '</body>', $html);
-    //     } else {
-    //         $html .= $pixel;
-    //     }
-
-    //     return $html;
-    // }
-
-
-
-    // public function agregarPixelTracking(
-    //     string $html,
-    //     int $campaniaId,
-    //     int $contactoId,
-    //     int $emailId
-    // ): string {
-    //     // ✅ Solo necesita el token — open() ya no necesita cl=
-    //     // Placeholder hex de 64 chars que personalizarTokensParaContacto() reemplazará
-    //     $tokenPlaceholder = str_repeat('0', 64);
-
-    //     $pixelUrl = env('APP_URL') . "/t?t={$tokenPlaceholder}";
-
-    //     $pixel = "<img src='{$pixelUrl}' width='1' height='1' style='display:none' alt='' />";
-
-    //     if (stripos($html, '</body>') !== false) {
-    //         return str_ireplace('</body>', $pixel . '</body>', $html);
-    //     }
-
-    //     return $html . $pixel;
-    // }
-
-
     public function agregarPixelTracking(
         string $html,
         int $campaniaId,

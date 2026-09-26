@@ -14,70 +14,7 @@ class TrackingController extends Controller
     /**
      * Registrar apertura del correo (pixel invisible)
      */
-    // public function open(Request $request)
-    // {
-    //     try {
-    //         $token = $request->query('t');
 
-    //         // Log::info('se llama esto OPEN: ->' . $token);
-
-    //         if (!$token) {
-    //             return $this->emptyPixel();
-    //         }
-
-    //         $decoded = base64_decode($token, true);
-
-    //         if (!$decoded || !str_contains($decoded, ':')) {
-    //             return $this->emptyPixel();
-    //         }
-
-    //         [$campaniaId, $contactoId, $emailId] = explode(':', $decoded);
-
-    //         $campania = Campania::find($campaniaId);
-    //         $email = Email::find($emailId); // ← Agregamos esto para validar mejor
-
-    //         if (!$campania || !$email || $email->campania_id != $campaniaId || $email->contacto_id != $contactoId) {
-    //             return $this->emptyPixel();
-    //         }
-
-    //         // Verificar si ya existe apertura para este email específico
-    //         $alreadyOpened = EventoEmail::where('email_id', $emailId)
-    //             ->where('tipo_evento', 'apertura')
-    //             ->exists();
-
-    //         if (!$alreadyOpened) {
-    //             // Registrar en eventos_email
-    //             EventoEmail::create([
-    //                 'email_id' => $emailId,
-    //                 'campania_id' => $campaniaId,
-    //                 'contacto_id' => $contactoId,
-    //                 'tipo_evento' => 'apertura',
-    //                 'fecha_evento' => now(),
-    //                 'ip_cliente' => $request->ip(),
-    //                 'user_agent' => $request->userAgent(),
-    //             ]);
-
-    //             // Incrementar contador general en la campaña
-    //             //$campania->increment('total_abiertos');
-
-    //             // Opcional: marcar en la tabla emails que ya se abrió
-    //             $email->update(['fecha_apertura' => now()]);
-    //         }
-
-    //         return $this->emptyPixel();
-
-    //     } catch (\Throwable $e) {
-    //         Log::error('Error en tracking OPEN', [
-    //             'token' => $token,
-    //             'error' => $e->getMessage(),
-    //         ]);
-
-    //         return $this->emptyPixel();
-    //     }
-    // }
-
-
-    //17-02-testeando-funct-open
     public function open(Request $request)
     {
         try {
@@ -87,6 +24,18 @@ class TrackingController extends Controller
 
             if (!$token) {
                 Log::info('OPEN: sin token');
+                return $this->emptyPixel();
+            }
+
+            // ✅ Sanitizar token corrupto por Quoted-Printable (Gmail/SMTP)
+            // El encoding QP convierte '=' en '=3D' y corta líneas largas con '=\n'
+            // Ej: "3D46fbf7...d91=3fe9..." → "46fbf7...d913fe9..."
+            $token = $this->sanitizeQPToken($token);
+
+            Log::info('OPEN: token sanitizado', ['token' => $token]);
+
+            if (strlen($token) !== 64 || !ctype_xdigit($token)) {
+                Log::warning('OPEN: token inválido después de sanitizar', ['token' => $token]);
                 return $this->emptyPixel();
             }
 
@@ -132,98 +81,6 @@ class TrackingController extends Controller
     /**
      * Registrar clic en un enlace
      */
-    // public function track(Request $request)
-    // {
-    //     try {
-    //         $token        = $request->query('t');
-    //         $campanialink = $request->query('cl');
-
-    //         $decoded = base64_decode($campanialink, true);
-
-    //         if (! $decoded || ! str_contains($decoded, ':')) {
-    //             return;
-    //         }
-
-    //         [$campaniaId, $linkId] = explode(':', $decoded);
-
-    //         if (! $campaniaId || ! $linkId || ! $token) {
-    //             return redirect('/');
-    //         }
-
-    //         // 1. Recuperar link rastreado
-    //         $link = DB::table('enlaces_rastreados')->where('id', $linkId)->first();
-
-    //         if (! $link) {
-    //             return redirect('/');
-    //         }
-
-    //         // Validar que el enlace pertenece a la campaña
-    //         if ($link->campania_id != $campaniaId) {
-    //             return redirect('/');
-    //         }
-
-    //         // 2. Obtener email enviado (email_id) desde el token seguro
-    //         $email = DB::table('emails')
-    //             ->where('campania_id', $campaniaId)
-    //             ->where('tracking_token', $token) // id antes
-    //             ->first();
-
-    //         if (! $email) {
-    //             return redirect($link->url_original);
-    //         }
-
-    //         // 3. Registrar clic en clics_enlaces
-    //         $isFirstClick = ! DB::table('clics_enlaces')
-    //             ->where('email_id', $email->id)
-    //             ->where('enlace_id', $linkId)
-    //             ->exists();
-
-    //         DB::table('clics_enlaces')->insert([
-    //             'enlace_id'       => $linkId,
-    //             'email_id'        => $email->id,
-    //             'contacto_id'     => $email->contacto_id,
-    //             'ip_cliente'      => $request->ip(),
-    //             'user_agent'      => $request->userAgent(),
-    //             'es_primer_click' => $isFirstClick,
-    //             'fecha_click'     => now(),
-    //         ]);
-
-    //         // 4. Actualizar contadores
-    //         DB::table('enlaces_rastreados')
-    //             ->where('id', $linkId)
-    //             ->increment('total_clics');
-
-    //         if ($isFirstClick) {
-    //             DB::table('enlaces_rastreados')
-    //                 ->where('id', $linkId)
-    //                 ->increment('clics_unicos');
-    //         }
-
-    //         // 5. Registrar evento general
-    //         DB::table('eventos_email')->insert([
-    //             'email_id'     => $email->id,
-    //             'tipo_evento'  => 'clic',
-    //             'fecha_evento' => now(),
-    //             'enlace_id'    => $linkId,
-    //             'ip_cliente'   => $request->ip(),
-    //             'user_agent'   => $request->userAgent(),
-    //         ]);
-
-    //         Log::info('Clic registrado', [
-    //             'campania_id' => $campaniaId,
-    //             'enlace_id'   => $linkId,
-    //             'url'         => $link->url_original,
-    //             'ip'          => $request->ip(),
-    //         ]);
-
-    //         // 6. Redirigir al destino ORIGINAL
-    //         return redirect($link->url_original);
-
-    //     } catch (\Exception $e) {
-    //         Log::error("Error en tracking CLICK: " . $e->getMessage());
-    //         return redirect('/');
-    //     }
-    // }
     public function track(Request $request)
     {
         try {
@@ -383,5 +240,31 @@ class TrackingController extends Controller
                 'X-Content-Type-Options' => 'nosniff',
             ]
         );
+    }
+
+    /**
+     * Sanear tokens corrompidos por encoding Quoted-Printable (Gmail/SMTP)
+     *
+     * QP corrompe la URL de tracking de dos formas:
+     *   1) Convierte el '=' de "?t=" en "=3D", resultando en "?t=3D{token}"
+     *      → el valor de t arranca con "3D"
+     *   2) Corta líneas > 76 chars con "=\n", pegando fragmentos con "="
+     *      → hay signos "=" dentro del token
+     *
+     * Para recuperar el token original de 64 chars hex:
+     *   1) Si empieza con "3D", quitar ese prefijo
+     *   2) Eliminar todos los "=" restantes (eran soft line-breaks)
+     */
+    private function sanitizeQPToken(string $token): string
+    {
+        // Paso 1: quitar prefijo "3D" (el "=" del query string, codificado como "=3D")
+        if (str_starts_with($token, '3D')) {
+            $token = substr($token, 2);
+        }
+
+        // Paso 2: eliminar "=" sueltos (soft line-breaks de QP que parten el token)
+        $token = str_replace('=', '', $token);
+
+        return strtolower($token);
     }
 }
