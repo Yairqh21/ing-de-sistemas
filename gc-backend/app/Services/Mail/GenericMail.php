@@ -37,6 +37,6 @@ class GenericMail extends Mailable
             $message->getBody()?->bodyToString(); // asegurar que el body esté inicializado
         });
 
-        return $correo->encoding('base64');
+        return $correo;
     }
 }
