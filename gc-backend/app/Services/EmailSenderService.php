@@ -300,6 +300,9 @@ class EmailSenderService
             '%7B%7B%20unsubscribe_url%20%7D%7D' => route('unsubscribe.form', [
                 'token' => $contacto->unsubscribe_token ?? base64_encode($contacto->correo),
             ]),
+            '%7B%7Bunsubscribe_url%7D%7D' => route('unsubscribe.form', [
+                'token' => $contacto->unsubscribe_token ?? base64_encode($contacto->correo),
+            ]),
             '{{ unsubscribe_url }}' => route('unsubscribe.form', [
                 'token' => $contacto->unsubscribe_token ?? base64_encode($contacto->correo),
             ]),
