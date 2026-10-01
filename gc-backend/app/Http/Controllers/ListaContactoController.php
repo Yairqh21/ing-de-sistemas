@@ -231,12 +231,28 @@ class ListaContactoController extends Controller
     }
 
     /**
-     * Segmenta los contactos de una lista usando Email Engagement RFM.
-     * - Sin historial de email → "Nuevos" directo
-     * - Con historial → K-Means sobre aperturas/clics/recencia
+     * Segmenta los contactos de una lista usando Email Engagement RFM multi-señal.
+     *
+     * Señales consideradas:
+     *  - Recencia        → días desde último clic / apertura / envío
+     *  - Frecuencia      → campañas distintas en que interactuó
+     *  - Clics totales   → volumen de clics acumulados
+     *  - Clics únicos    → diversidad de enlaces visitados
+     *  - Aperturas       → total de aperturas únicas por campaña
+     *  - Tasa apertura   → aperturas / recibidos
+     *  - Tasa clics      → campañas con clic / recibidos
+     *  - Score engagement→ ponderado (apertura=1, primer_clic=2, extra_clic=0.5)
+     *
+     * Escenarios:
+     *  - Sin historial (0 emails recibidos) → «Nuevos»
+     *  - Con historial → K-Means (segmentos VIP, Regulares, Esporádicos, En Riesgo)
+     *  - Modelo no disponible               → regla determinista de fallback
      */
-    public function segmentar(ListaContacto $lista, MLIntegrationService $mlService): JsonResponse
-    {
+    public function segmentar(
+        ListaContacto $lista,
+        MLIntegrationService $mlService,
+        \App\Services\ContactoComportamientoService $comportamientoService
+    ): JsonResponse {
         try {
             $lista->load('contactos');
 
@@ -246,96 +262,100 @@ class ListaContactoController extends Controller
                 ->values();
 
             if ($contactos->isEmpty()) {
-                return response()->json(['success' => false, 'message' => 'No hay contactos activos en la lista'], 422);
+                return response()->json([
+                    'success' => false,
+                    'message' => 'No hay contactos activos en la lista',
+                ], 422);
             }
 
             $contactoIds = $contactos->pluck('id')->toArray();
 
-            // ── Calcular métricas Email-RFM por contacto ────────────────────────
-            $emailStats = DB::table('emails')
-                ->whereIn('contacto_id', $contactoIds)
-                ->select(
-                    'contacto_id',
-                    DB::raw('COUNT(*) as total_recibidos'),
-                    DB::raw('SUM(CASE WHEN fecha_apertura IS NOT NULL THEN 1 ELSE 0 END) as total_aperturas'),
-                    DB::raw('MAX(fecha_apertura) as ultima_apertura'),
-                    DB::raw('MAX(fecha_envio) as ultimo_envio')
-                )
-                ->groupBy('contacto_id')
-                ->get()
-                ->keyBy('contacto_id');
+            // ── 1. Recalcular comportamiento multi-señal ─────────────────────
+            $comportamientos = $comportamientoService->recalcular($contactoIds);
 
-            $clickStats = DB::table('clics_enlaces')
-                ->whereIn('contacto_id', $contactoIds)
-                ->select('contacto_id', DB::raw('COUNT(*) as total_clics'))
-                ->groupBy('contacto_id')
-                ->get()
-                ->keyBy('contacto_id');
-
-            $ahora       = now();
+            // ── 2. Separar contactos sin historial ───────────────────────────
             $nuevosIds   = [];
             $clientsData = [];
 
-            foreach ($contactos as $contacto) {
-                $stats = $emailStats->get($contacto->id);
-                $clics = $clickStats->get($contacto->id);
+            foreach ($contactoIds as $cid) {
+                $comp = $comportamientos->get($cid);
 
-                if (!$stats || (int) $stats->total_recibidos === 0) {
-                    $nuevosIds[] = $contacto->id;
+                if (!$comp || $comp->total_emails_recibidos === 0) {
+                    $nuevosIds[] = $cid;
                     continue;
                 }
 
-                $ultimaInteraccion = $stats->ultima_apertura ?? $stats->ultimo_envio;
-                $recencyDays = $ultimaInteraccion
-                    ? (int) $ahora->diffInDays(Carbon::parse($ultimaInteraccion))
-                    : 365;
-
-                $totalRecibidos = (int) $stats->total_recibidos;
-                $totalAperturas = (int) $stats->total_aperturas;
-                $totalClics     = (int) ($clics->total_clics ?? 0);
-                $engagementRate = $totalRecibidos > 0
-                    ? round(($totalClics / $totalRecibidos) * 100, 2)
-                    : 0;
-
-                $clientsData[] = [
-                    'client_id'       => $contacto->id,
-                    'recency_days'    => $recencyDays,
-                    'frequency'       => $totalAperturas,
-                    'monetary'        => $totalClics,
-                    'avg_order_value' => $engagementRate,
-                    'total_orders'    => $totalRecibidos,
-                ];
+                $clientsData[] = $comportamientoService->toMlFeature($comp);
             }
 
-            // ── Marcar "Nuevos" sin ML ───────────────────────────────────────
+            // ── 3. Marcar «Nuevos» sin pasar por ML ─────────────────────────
             if (!empty($nuevosIds)) {
                 DB::table('contactos')
                     ->whereIn('id', $nuevosIds)
                     ->update(['segmento_ia' => 'Nuevos']);
+
+                DB::table('contacto_comportamientos')
+                    ->whereIn('contacto_id', $nuevosIds)
+                    ->update([
+                        'segmento_ia'         => 'Nuevos',
+                        'ultima_segmentacion' => now(),
+                    ]);
             }
 
-            // ── K-Means para contactos con historial ───────────────────────
+            // ── 4. K-Means para contactos con historial ──────────────────────
             $distribucion = [];
-            $segmentados  = [];
+            $segmentosPorContacto = [];
 
             if (!empty($clientsData)) {
-                // Usamos id=0 porque esta segmentación no pertenece a una campaña
-                $result = $mlService->segmentClients(0, $clientsData);
+                try {
+                    $result = $mlService->segmentClients(0, $clientsData);
 
-                if (!empty($result['segments'])) {
-                    DB::transaction(function () use ($result) {
-                        foreach ($result['segments'] as $seg) {
-                            Contacto::where('id', $seg['client_id'])
-                                ->update(['segmento_ia' => $seg['segment_label']]);
-                        }
-                    });
+                    if (!empty($result['segments'])) {
+                        DB::transaction(function () use ($result, &$segmentosPorContacto) {
+                            foreach ($result['segments'] as $seg) {
+                                $label = $seg['segment_label'];
+                                $cid   = $seg['client_id'];
 
-                    $distribucion = collect($result['segments'])
-                        ->groupBy('segment_label')
-                        ->map(fn($g) => count($g))
-                        ->toArray();
+                                Contacto::where('id', $cid)
+                                    ->update(['segmento_ia' => $label]);
 
-                    $segmentados = $result['segments'];
+                                DB::table('contacto_comportamientos')
+                                    ->where('contacto_id', $cid)
+                                    ->update([
+                                        'segmento_ia'         => $label,
+                                        'ultima_segmentacion' => now(),
+                                    ]);
+
+                                $segmentosPorContacto[$cid] = $label;
+                            }
+                        });
+
+                        $distribucion = collect($result['segments'])
+                            ->groupBy('segment_label')
+                            ->map(fn($g) => count($g))
+                            ->toArray();
+                    }
+                } catch (\Exception $mlError) {
+                    // Fallback determinista si el ML no está disponible
+                    Log::warning('[Segmentar] ML no disponible, aplicando reglas deterministas: ' . $mlError->getMessage());
+
+                    foreach ($clientsData as $clientData) {
+                        $comp  = $comportamientos->get($clientData['client_id']);
+                        $label = $this->segmentarPorReglas($comp);
+
+                        Contacto::where('id', $clientData['client_id'])
+                            ->update(['segmento_ia' => $label]);
+
+                        DB::table('contacto_comportamientos')
+                            ->where('contacto_id', $clientData['client_id'])
+                            ->update([
+                                'segmento_ia'         => $label,
+                                'ultima_segmentacion' => now(),
+                            ]);
+
+                        $segmentosPorContacto[$clientData['client_id']] = $label;
+                        $distribucion[$label] = ($distribucion[$label] ?? 0) + 1;
+                    }
                 }
             }
 
@@ -343,26 +363,99 @@ class ListaContactoController extends Controller
                 $distribucion['Nuevos'] = ($distribucion['Nuevos'] ?? 0) + count($nuevosIds);
             }
 
-            Log::info('Segmentación Email-RFM (lista directa) completada', [
-                'lista_id'      => $lista->id,
-                'nuevos'        => count($nuevosIds),
-                'con_historial' => count($clientsData),
-                'distribucion'  => $distribucion,
+            // ── 5. Poblar la lista con segmentos de alta interacción ─────────
+            //       Se agregan: VIP / Top, Regulares
+            //       Se excluyen: Esporádicos, En Riesgo (Dormidos), Nuevos
+            $segmentosEnLista = ['VIP / Top', 'Regulares'];
+            $contactosParaLista = collect($segmentosPorContacto)
+                ->filter(fn($label) => in_array($label, $segmentosEnLista))
+                ->keys()
+                ->toArray();
+
+            $agregadosALista = 0;
+            if (!empty($contactosParaLista)) {
+                $inserts = array_map(fn($cid) => [
+                    'lista_contactos_id' => $lista->id,
+                    'contacto_id'        => $cid,
+                    'fecha_insercion'    => now(),
+                    'created_at'         => now(),
+                    'updated_at'         => now(),
+                ], $contactosParaLista);
+
+                // Ignorar duplicados
+                DB::table('lista_contacto_miembros')->upsert(
+                    $inserts,
+                    ['lista_contactos_id', 'contacto_id'],
+                    ['fecha_insercion']
+                );
+
+                $agregadosALista = count($contactosParaLista);
+
+                // Actualizar contador de la lista
+                $totalEnLista = DB::table('lista_contacto_miembros')
+                    ->where('lista_contactos_id', $lista->id)
+                    ->count();
+
+                $lista->update(['total_contactos' => $totalEnLista]);
+            }
+
+            Log::info('[Segmentar] Email-RFM multi-señal completado', [
+                'lista_id'          => $lista->id,
+                'nuevos'            => count($nuevosIds),
+                'con_historial'     => count($clientsData),
+                'agregados_a_lista' => $agregadosALista,
+                'distribucion'      => $distribucion,
             ]);
 
             return response()->json([
                 'success' => true,
                 'message' => 'Segmentación completada con éxito',
                 'data'    => [
-                    'total_contactos' => $contactos->count(),
-                    'nuevos'          => count($nuevosIds),
-                    'con_historial'   => count($clientsData),
-                    'distribucion'    => $distribucion,
+                    'total_contactos'   => $contactos->count(),
+                    'nuevos'            => count($nuevosIds),
+                    'con_historial'     => count($clientsData),
+                    'agregados_a_lista' => $agregadosALista,
+                    'segmentos_en_lista'=> $segmentosEnLista,
+                    'distribucion'      => $distribucion,
                 ],
             ]);
+
         } catch (\Exception $e) {
-            Log::error('Error en segmentación lista: ' . $e->getMessage());
-            return response()->json(['success' => false, 'message' => 'Error: ' . $e->getMessage()], 500);
+            Log::error('[Segmentar] Error: ' . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
+            return response()->json([
+                'success' => false,
+                'message' => 'Error al segmentar: ' . $e->getMessage(),
+            ], 500);
         }
     }
+
+    /**
+     * Fallback determinista cuando el ML no está disponible.
+     * Clasifica usando umbrales sobre las señales calculadas.
+     */
+    private function segmentarPorReglas(\App\Models\ContactoComportamiento $c): string
+    {
+        $score    = $c->score_engagement;
+        $recencia = $c->dias_desde_ultima_interaccion;
+        $frec     = $c->frecuencia_interaccion;
+        $tasaClic = $c->tasa_clics;
+
+        // VIP: alto score + baja recencia + alta frecuencia
+        if ($score >= 5 && $recencia <= 30 && $frec >= 3) {
+            return 'VIP / Top';
+        }
+
+        // En Riesgo: lleva mucho tiempo sin interactuar
+        if ($recencia > 90 && $score < 2) {
+            return 'En Riesgo (Dormidos)';
+        }
+
+        // Regulares: interacción moderada
+        if ($frec >= 2 || $tasaClic > 0.1 || $score >= 2) {
+            return 'Regulares';
+        }
+
+        return 'Esporádicos';
+    }
 }
+
