@@ -56,11 +56,20 @@ const GrupoContactosDetallePage: React.FC = () => {
     try {
       const res = await listasService.segmentar(lista.id);
       if (res.success) {
-        const dist = Object.entries(res.data.distribucion)
+        const agregados = res.data.agregados_a_lista || 0;
+        const dist = Object.entries(res.data.distribucion || {})
           .map(([k, v]) => `${k}: ${v}`)
           .join(' · ');
-        setSegmentResult(`✅ ${res.data.total_contactos} contactos analizados — ${dist}`);
-        notify('success', 'Segmentación completada con éxito');
+          
+        setSegmentResult(`✅ ${res.data.total_contactos} analizados | ${dist}`);
+        
+        if (agregados > 0) {
+          notify('success', `✨ ¡La IA acaba de agregar ${agregados} contacto(s) a tu lista!`);
+        } else {
+          notify('info', 'Análisis completado. Ningún contacto nuevo cumplió el nivel de interacción.');
+        }
+        
+        cargarListaDetalle(lista.id);
       } else {
         notify('error', res.message ?? 'Error en segmentación');
       }
@@ -272,7 +281,7 @@ const GrupoContactosDetallePage: React.FC = () => {
               {/* Botón Segmentar con IA */}
               <button
                 onClick={handleSegmentarConIA}
-                disabled={segmentando || contactos.length === 0}
+                disabled={segmentando}
                 className="flex items-center justify-center gap-2 px-4 py-2 bg-[#01D69D] text-white rounded-lg hover:bg-emerald-500 disabled:opacity-60 disabled:cursor-not-allowed transition-colors shadow-sm w-full md:w-auto font-medium"
                 title="Clasifica los contactos en segmentos usando Inteligencia Artificial"
               >
@@ -411,6 +420,19 @@ const GrupoContactosDetallePage: React.FC = () => {
                       <span className={`inline-flex px-2.5 py-1 text-xs font-medium rounded-full ${getEstadoColor(contacto.estado || 'inactivo')}`}>
                         {contacto.estado || 'inactivo'}
                       </span>
+                    </td>
+
+                    <td className="px-3 py-2.5 whitespace-nowrap">
+                      {contacto.segmento_ia ? (
+                        <div className="flex items-center gap-1.5">
+                          <BrainCircuit className="w-3.5 h-3.5 text-blue-500" />
+                          <span className="text-xs font-medium text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full border border-blue-100">
+                            {contacto.segmento_ia}
+                          </span>
+                        </div>
+                      ) : (
+                        <span className="text-xs text-text-muted italic">Sin analizar</span>
+                      )}
                     </td>
                   </tr>
                 ))}

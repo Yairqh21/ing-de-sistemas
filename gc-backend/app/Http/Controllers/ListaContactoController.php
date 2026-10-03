@@ -254,17 +254,15 @@ class ListaContactoController extends Controller
         \App\Services\ContactoComportamientoService $comportamientoService
     ): JsonResponse {
         try {
-            $lista->load('contactos');
-
-            $contactos = $lista->contactos
-                ->where('estado', 'activo')
+            // Obtenemos TODOS los contactos activos del sistema, no solo los de la lista
+            $contactos = Contacto::where('estado', 'activo')
                 ->where('subscribed', true)
-                ->values();
+                ->get();
 
             if ($contactos->isEmpty()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'No hay contactos activos en la lista',
+                    'message' => 'No hay contactos activos en el sistema para segmentar',
                 ], 422);
             }
 
@@ -310,34 +308,37 @@ class ListaContactoController extends Controller
                 try {
                     $result = $mlService->segmentClients(0, $clientsData);
 
-                    if (!empty($result['segments'])) {
-                        DB::transaction(function () use ($result, &$segmentosPorContacto) {
-                            foreach ($result['segments'] as $seg) {
-                                $label = $seg['segment_label'];
-                                $cid   = $seg['client_id'];
-
-                                Contacto::where('id', $cid)
-                                    ->update(['segmento_ia' => $label]);
-
-                                DB::table('contacto_comportamientos')
-                                    ->where('contacto_id', $cid)
-                                    ->update([
-                                        'segmento_ia'         => $label,
-                                        'ultima_segmentacion' => now(),
-                                    ]);
-
-                                $segmentosPorContacto[$cid] = $label;
-                            }
-                        });
-
-                        $distribucion = collect($result['segments'])
-                            ->groupBy('segment_label')
-                            ->map(fn($g) => count($g))
-                            ->toArray();
+                    if (empty($result) || empty($result['segments'])) {
+                        throw new \Exception("El modelo K-Means no devolvió segmentos (probablemente no esté entrenado).");
                     }
+
+                    DB::transaction(function () use ($result, &$segmentosPorContacto) {
+                        foreach ($result['segments'] as $seg) {
+                            $label = $seg['segment_label'];
+                            $cid   = $seg['client_id'];
+
+                            Contacto::where('id', $cid)
+                                ->update(['segmento_ia' => $label]);
+
+                            DB::table('contacto_comportamientos')
+                                ->where('contacto_id', $cid)
+                                ->update([
+                                    'segmento_ia'         => $label,
+                                    'ultima_segmentacion' => now(),
+                                ]);
+
+                            $segmentosPorContacto[$cid] = $label;
+                        }
+                    });
+
+                    $distribucion = collect($result['segments'])
+                        ->groupBy('segment_label')
+                        ->map(fn($g) => count($g))
+                        ->toArray();
+                        
                 } catch (\Exception $mlError) {
-                    // Fallback determinista si el ML no está disponible
-                    Log::warning('[Segmentar] ML no disponible, aplicando reglas deterministas: ' . $mlError->getMessage());
+                    // Fallback determinista si el ML no está disponible o falla
+                    Log::warning('[Segmentar] ML no disponible o falló, aplicando reglas deterministas: ' . $mlError->getMessage());
 
                     foreach ($clientsData as $clientData) {
                         $comp  = $comportamientos->get($clientData['client_id']);
@@ -374,29 +375,34 @@ class ListaContactoController extends Controller
 
             $agregadosALista = 0;
             if (!empty($contactosParaLista)) {
-                $inserts = array_map(fn($cid) => [
-                    'lista_contactos_id' => $lista->id,
-                    'contacto_id'        => $cid,
-                    'fecha_insercion'    => now(),
-                    'created_at'         => now(),
-                    'updated_at'         => now(),
-                ], $contactosParaLista);
-
-                // Ignorar duplicados
-                DB::table('lista_contacto_miembros')->upsert(
-                    $inserts,
-                    ['lista_contactos_id', 'contacto_id'],
-                    ['fecha_insercion']
-                );
-
-                $agregadosALista = count($contactosParaLista);
-
-                // Actualizar contador de la lista
-                $totalEnLista = DB::table('lista_contacto_miembros')
+                // Obtener los que ya están en la lista para no contarlos como "nuevos agregados"
+                $yaEnLista = DB::table('lista_contacto_miembros')
                     ->where('lista_contactos_id', $lista->id)
-                    ->count();
+                    ->whereIn('contacto_id', $contactosParaLista)
+                    ->pluck('contacto_id')
+                    ->toArray();
 
-                $lista->update(['total_contactos' => $totalEnLista]);
+                $nuevosParaAgregar = array_diff($contactosParaLista, $yaEnLista);
+                $agregadosALista = count($nuevosParaAgregar);
+
+                if ($agregadosALista > 0) {
+                    $inserts = array_map(fn($cid) => [
+                        'lista_contactos_id' => $lista->id,
+                        'contacto_id'        => $cid,
+                        'fecha_insercion'    => now(),
+                        'created_at'         => now(),
+                        'updated_at'         => now(),
+                    ], $nuevosParaAgregar);
+
+                    DB::table('lista_contacto_miembros')->insert($inserts);
+
+                    // Actualizar contador de la lista
+                    $totalEnLista = DB::table('lista_contacto_miembros')
+                        ->where('lista_contactos_id', $lista->id)
+                        ->count();
+
+                    $lista->update(['total_contactos' => $totalEnLista]);
+                }
             }
 
             Log::info('[Segmentar] Email-RFM multi-señal completado', [

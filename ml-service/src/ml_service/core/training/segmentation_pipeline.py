@@ -28,7 +28,7 @@ _settings = get_settings()
 _PROJECT_ROOT = Path(__file__).resolve().parents[4]
 DATASET_DIR = _PROJECT_ROOT / "training" / "datasets" / "online_retail_ii"
 DATASET_PATH = DATASET_DIR / "online_retail_II.xlsx"
-MODELS_DIR = _PROJECT_ROOT / "models"
+MODELS_DIR = _PROJECT_ROOT / "models" / "segmentation"
 MLFLOW_TRACKING_URI = _settings.MLFLOW_TRACKING_URI
 
 MODEL_NAME = "customer_segmenter"

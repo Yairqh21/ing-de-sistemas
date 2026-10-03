@@ -13,6 +13,7 @@ const GrupoContactosPage = lazy(
 //const Segmentos = lazy(() => import("@/features/segmentos/pages/SegmentosPage"));
 const CampaniasPage = lazy(() => import("@/features/campanias/pages/CampaniasPage"));
 const PlantillasPage = lazy(() => import("@/features/plantillas/pages/PlantillasPage"));
+const IAModelsPage = lazy(() => import("@/features/ia/pages/IAModelsPage"));
 
 const LoadingFallback = () => (
   <div className="flex items-center justify-center h-96">
@@ -37,6 +38,7 @@ const AdminRoutes = () => {
         <Route path="campanias-detalle/:id" element={<CampaniaDetallePage />} />
 
         <Route path="plantillas" element={<PlantillasPage />} />
+        <Route path="ia-modelos" element={<IAModelsPage />} />
 
         <Route path="*" element={<Navigate to="/admin/dashboard" replace />} />
       </Routes>

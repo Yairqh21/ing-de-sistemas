@@ -8,6 +8,7 @@ import {
   ChevronLeft,
   ChevronRight,
   LayoutTemplate,
+  BrainCircuit,
 } from "lucide-react";
 import { useMemo, useCallback } from "react";
 import LogoEscritorio from "@/assets/image.png";
@@ -44,6 +45,12 @@ const Sidebar: React.FC = () => {
         label: "Plantillas",
         path: "plantillas",
         icon: LayoutTemplate,
+      },
+      {
+        id: "ia-modelos",
+        label: "Modelos de IA",
+        path: "ia-modelos",
+        icon: BrainCircuit,
       },
     ],
     [],

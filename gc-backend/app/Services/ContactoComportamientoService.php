@@ -95,7 +95,7 @@ class ContactoComportamientoService
             $ultimoEmail    = $email?->ultimo_email_recibido ? Carbon::parse($email->ultimo_email_recibido) : null;
 
             $ultimaInteraccion = $ultimoClic ?? $ultimaApertura ?? $ultimoEmail;
-            $diasRecencia      = $ultimaInteraccion ? (int) $ahora->diffInDays($ultimaInteraccion) : 999;
+            $diasRecencia      = $ultimaInteraccion ? max(0, abs((int) $ahora->diffInDays($ultimaInteraccion))) : 999;
 
             // ─ Tasas
             $tasaApertura = $totalRecibidos > 0

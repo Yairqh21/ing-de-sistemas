@@ -54,7 +54,7 @@ _settings = _get_settings()
 _PROJECT_ROOT = Path(__file__).resolve().parents[4]
 DATASET_DIR = _PROJECT_ROOT / "training" / "datasets" / "bank_marketing"
 DATASET_PATH = DATASET_DIR / "bank-full.csv"
-MODELS_DIR = _PROJECT_ROOT / "models"
+MODELS_DIR = _PROJECT_ROOT / "models" / "prediction"
 # MLflow usa la misma MySQL que la app (MLFLOW_TRACKING_URI del .env)
 MLFLOW_TRACKING_URI = _settings.MLFLOW_TRACKING_URI
 MODEL_NAME = "conversion_predictor"

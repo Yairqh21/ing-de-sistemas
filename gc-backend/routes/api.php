@@ -8,6 +8,7 @@ use App\Http\Controllers\PlantillaController;
 use App\Http\Controllers\SegmentoController;
 use App\Http\Controllers\SesWebhookController;
 use App\Http\Controllers\ReportesController;
+use App\Http\Controllers\IATrainingController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -112,5 +113,13 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/campania/tendencia-mensual', [ReportesController::class, 'tendenciaMensualCampania']);
         Route::get('/campania/clics-por-enlace', [ReportesController::class, 'clicsPorEnlaceCampania']);
         Route::get('/campania/rendimiento', [ReportesController::class, 'rendimientoCampania']);
+    });
+
+    // IA / Modelos de Machine Learning
+    Route::prefix('ia')->group(function () {
+        Route::post('/training/segmentation/retrain', [IATrainingController::class, 'retrainSegmentation']);
+        Route::get('/training/segmentation/status',   [IATrainingController::class, 'segmentationStatus']);
+        Route::post('/training/prediction/retrain',   [IATrainingController::class, 'retrainPrediction']);
+        Route::get('/training/prediction/status',     [IATrainingController::class, 'predictionStatus']);
     });
 });
