@@ -44,11 +44,14 @@ class ContactoImport implements ToCollection, WithHeadingRow, WithChunkReading, 
 
             $email = strtolower($email);
 
-            // Duplicado en BD
+            // Duplicado en BD o en el mismo archivo
             if (in_array($email, $this->existentes)) {
                 $this->errores[] = "Fila " . ($index + 2) . ": Email duplicado ($email)";
                 continue;
             }
+
+            // Registrar inmediatamente para evitar duplicados dentro del mismo lote/archivo
+            $this->existentes[] = $email;
 
             // Nombre completo → separar
             $nombre = $this->mapHeader($rowArray, ['nombre', 'nombres']);
@@ -138,10 +141,8 @@ class ContactoImport implements ToCollection, WithHeadingRow, WithChunkReading, 
     //!28-02-4Z4C
     private function insertBatch(array $batch)
     {
-        DB::table('contactos')->insert($batch);
+        DB::table('contactos')->insertOrIgnore($batch);
         $this->registrosProcesados += count($batch);
-
-        $this->existentes = [...$this->existentes, ...array_column($batch, 'correo')];
 
         if ($this->listaId) {
             $correos = array_column($batch, 'correo');
