@@ -20,6 +20,8 @@ import logging
 from pathlib import Path
 
 import joblib
+import urllib.request
+import zipfile
 import mlflow
 import mlflow.sklearn
 import numpy as np
@@ -102,10 +104,15 @@ class PredictionPipeline:
         """
         csv_path = path or DATASET_PATH
         if not csv_path.exists():
-            raise FileNotFoundError(
-                f"Dataset no encontrado en: {csv_path}\n"
-                f"Asegúrate de que el archivo exista en training/datasets/bank_marketing/"
-            )
+            logger.info("Dataset de predicción no encontrado. Descargando desde UCI ML Repository...")
+            DATASET_DIR.mkdir(parents=True, exist_ok=True)
+            zip_path = DATASET_DIR / "bank.zip"
+            url = "https://archive.ics.uci.edu/ml/machine-learning-databases/00222/bank.zip"
+            urllib.request.urlretrieve(url, zip_path)
+            with zipfile.ZipFile(zip_path, 'r') as zip_ref:
+                zip_ref.extractall(DATASET_DIR)
+            zip_path.unlink() # Limpiar zip
+            logger.info("Descarga y extracción completada.")
 
         df = pd.read_csv(csv_path, sep=";", quotechar='"')
         logger.info("Dataset cargado: %d filas, %d columnas", len(df), len(df.columns))

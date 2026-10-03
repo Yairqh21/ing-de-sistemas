@@ -13,6 +13,8 @@ import logging
 from pathlib import Path
 import pandas as pd
 import numpy as np
+import urllib.request
+import os
 from sklearn.preprocessing import StandardScaler
 from sklearn.cluster import KMeans
 from sklearn.metrics import silhouette_score
@@ -49,7 +51,11 @@ class SegmentationPipeline:
         """Carga y limpia el dataset crudo."""
         logger.info("Fase 1: Cargando dataset desde %s...", DATASET_PATH)
         if not DATASET_PATH.exists():
-            raise FileNotFoundError(f"Dataset no encontrado en {DATASET_PATH}")
+            logger.info("Dataset no encontrado localmente. Descargando desde UCI ML Repository (esto tomará unos minutos)...")
+            DATASET_DIR.mkdir(parents=True, exist_ok=True)
+            url = "https://archive.ics.uci.edu/ml/machine-learning-databases/00502/online_retail_II.xlsx"
+            urllib.request.urlretrieve(url, DATASET_PATH)
+            logger.info("Descarga completada.")
             
         df = pd.read_excel(DATASET_PATH, sheet_name="Year 2009-2010")
         
