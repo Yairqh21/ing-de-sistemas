@@ -76,6 +76,7 @@ export const listasService = {
       total_contactos: number;
       nuevos: number;
       con_historial: number;
+      agregados_a_lista: number;
       distribucion: Record<string, number>;
     };
   }> => {

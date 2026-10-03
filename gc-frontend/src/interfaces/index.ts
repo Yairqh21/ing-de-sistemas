@@ -11,6 +11,7 @@ export interface Contacto {
   motivo_exclusion?: string;
   fecha_exclusion?: string;
   etiquetas: string[];
+  segmento_ia?: string;
   campos_personalizados: Record<string, any>;
   created_at: string;
   updated_at: string;
