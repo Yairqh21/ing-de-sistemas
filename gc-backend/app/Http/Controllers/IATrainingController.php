@@ -53,7 +53,8 @@ class IATrainingController extends Controller
             ];
 
             return response()->json($result);
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
+            Log::error('[IATraining] segmentationStatus error: ' . $e->getMessage());
             return response()->json([
                 'training_in_progress' => false,
                 'model_exists'         => false,
@@ -97,7 +98,8 @@ class IATrainingController extends Controller
                 'model_path'           => '',
                 'last_result'          => null,
             ]);
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
+            Log::error('[IATraining] predictionStatus error: ' . $e->getMessage());
             return response()->json([
                 'training_in_progress' => false,
                 'model_exists'         => false,
