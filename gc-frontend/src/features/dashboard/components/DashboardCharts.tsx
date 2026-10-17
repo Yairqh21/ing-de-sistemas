@@ -66,13 +66,19 @@ export const RendimientoCampaniasChart = ({ data }: { data: any[] }) => (
         <Tooltip
           contentStyle={{ backgroundColor: "#1F2933", border: "none", borderRadius: "8px", color: "white" }}
           formatter={(value, name) => {
-            const names: Record<string, string> = { apertura: "Tasa Apertura", clics: "Tasa Clics", rebotes: "Tasa Rebotes" };
+            const names: Record<string, string> = {
+              apertura: "Tasa Apertura",
+              clics: "Tasa Clics",
+              conversion: "Tasa Conversión",
+              rebotes: "Tasa Rebotes",
+            };
             return [`${value}%`, names[name as string] || name];
           }}
         />
         <Legend />
         <Bar dataKey="apertura" fill="#01D69D" name="Tasa Apertura (%)" radius={[0, 4, 4, 0]} />
         <Bar dataKey="clics" fill="#38BDF8" name="Tasa Clics (%)" radius={[0, 4, 4, 0]} />
+        <Bar dataKey="conversion" fill="#8B5CF6" name="Tasa Conversión (%)" radius={[0, 4, 4, 0]} />
         <Bar dataKey="rebotes" fill="#FB7185" name="Tasa Rebotes (%)" radius={[0, 4, 4, 0]} />
       </BarChart>
     </ResponsiveContainer>

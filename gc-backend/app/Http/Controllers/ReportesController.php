@@ -43,6 +43,17 @@ class ReportesController extends Controller
             ->distinct('email_id')
             ->count('email_id');
 
+        $conversiones = DB::table('clics_enlaces')
+            ->join('enlaces_rastreados', 'enlaces_rastreados.id', '=', 'clics_enlaces.enlace_id')
+            ->where('clics_enlaces.fecha_click', '>=', $fechaInicio)
+            ->where(function ($query) {
+                $query->where('enlaces_rastreados.url_original', 'LIKE', '%wa.me%')
+                    ->orWhere('enlaces_rastreados.url_original', 'LIKE', '%whatsapp.com%')
+                    ->orWhere('enlaces_rastreados.url_original', 'LIKE', '%api.whatsapp%');
+            })
+            ->distinct()
+            ->count('clics_enlaces.contacto_id');
+
         $rebotes = DB::table('eventos_email')
             ->where('tipo_evento', 'rebote')
             ->where('fecha_evento', '>=', $fechaInicio)
@@ -77,6 +88,15 @@ class ReportesController extends Controller
                 'icono'     => 'MousePointer',
                 'color'     => 'text-[#38BDF8]',
                 'bgColor'   => 'bg-[#38BDF8]/10',
+            ],
+            [
+                'titulo'    => 'Tasa de Conversión',
+                'valor'     => $enviados > 0 ? round(($conversiones / $enviados) * 100, 1) . '%' : '0%',
+                'cambio'    => $tendencias['conversion']['cambio'],
+                'tendencia' => $tendencias['conversion']['tendencia'],
+                'icono'     => 'Target',
+                'color'     => 'text-[#8B5CF6]',
+                'bgColor'   => 'bg-[#8B5CF6]/10',
             ],
             [
                 'titulo'    => 'Tasa de Rebotes',
@@ -249,13 +269,27 @@ class ReportesController extends Controller
             ->selectRaw('campania_id, COUNT(DISTINCT email_id) as total')
             ->pluck('total', 'campania_id');
 
-        $data = $campanias->map(function ($c) use ($enviadosPorCampania, $aperturasPorCampania, $rebotesPorCampania, $clicsPorCampania) {
+        // Conversiones = contactos ÚNICOS que hicieron clic en enlace WhatsApp
+        $conversionesPorCampania = DB::table('clics_enlaces')
+            ->join('enlaces_rastreados', 'enlaces_rastreados.id', '=', 'clics_enlaces.enlace_id')
+            ->whereIn('clics_enlaces.campania_id', $campaniaIds)
+            ->where(function ($query) {
+                $query->where('enlaces_rastreados.url_original', 'LIKE', '%wa.me%')
+                    ->orWhere('enlaces_rastreados.url_original', 'LIKE', '%whatsapp.com%')
+                    ->orWhere('enlaces_rastreados.url_original', 'LIKE', '%api.whatsapp%');
+            })
+            ->groupBy('clics_enlaces.campania_id')
+            ->selectRaw('clics_enlaces.campania_id as campania_id, COUNT(DISTINCT clics_enlaces.contacto_id) as total')
+            ->pluck('total', 'campania_id');
+
+        $data = $campanias->map(function ($c) use ($enviadosPorCampania, $aperturasPorCampania, $rebotesPorCampania, $clicsPorCampania, $conversionesPorCampania) {
             return $this->formatearRendimiento(
                 $c->campaña,
                 (int) ($enviadosPorCampania[$c->id] ?? 0),
                 (int) ($aperturasPorCampania[$c->id] ?? 0),
                 (int) ($clicsPorCampania[$c->id] ?? 0),
-                (int) ($rebotesPorCampania[$c->id] ?? 0)
+                (int) ($rebotesPorCampania[$c->id] ?? 0),
+                (int) ($conversionesPorCampania[$c->id] ?? 0)
             );
         });
 
@@ -572,17 +606,29 @@ class ReportesController extends Controller
         $rebotes   = DB::table('eventos_email')->whereIn('email_id', $emailIds)->where('tipo_evento', 'rebote')->count();
         $clics     = DB::table('clics_enlaces')->where('campania_id', $campaniaId)->distinct('email_id')->count('email_id');
 
-        return $this->formatearRendimiento($nombre, $enviados, $aperturas, $clics, $rebotes);
+        $conversiones = DB::table('clics_enlaces')
+            ->join('enlaces_rastreados', 'enlaces_rastreados.id', '=', 'clics_enlaces.enlace_id')
+            ->where('clics_enlaces.campania_id', $campaniaId)
+            ->where(function ($query) {
+                $query->where('enlaces_rastreados.url_original', 'LIKE', '%wa.me%')
+                    ->orWhere('enlaces_rastreados.url_original', 'LIKE', '%whatsapp.com%')
+                    ->orWhere('enlaces_rastreados.url_original', 'LIKE', '%api.whatsapp%');
+            })
+            ->distinct()
+            ->count('clics_enlaces.contacto_id');
+
+        return $this->formatearRendimiento($nombre, $enviados, $aperturas, $clics, $rebotes, $conversiones);
     }
 
-    private function formatearRendimiento(string $campania, int $enviados, int $aperturas, int $clics, int $rebotes): array
+    private function formatearRendimiento(string $campania, int $enviados, int $aperturas, int $clics, int $rebotes, int $conversiones = 0): array
     {
         return [
-            'campaña'  => $campania,
-            'enviados' => $enviados,
-            'apertura' => $enviados > 0 ? round(($aperturas / $enviados) * 100, 1) : 0,
-            'clics'    => $enviados > 0 ? round(($clics / $enviados) * 100, 1) : 0,
-            'rebotes'  => $enviados > 0 ? round(($rebotes / $enviados) * 100, 1) : 0,
+            'campaña'    => $campania,
+            'enviados'   => $enviados,
+            'apertura'   => $enviados > 0 ? round(($aperturas / $enviados) * 100, 1) : 0,
+            'clics'      => $enviados > 0 ? round(($clics / $enviados) * 100, 1) : 0,
+            'conversion' => $enviados > 0 ? round(($conversiones / $enviados) * 100, 1) : 0,
+            'rebotes'    => $enviados > 0 ? round(($rebotes / $enviados) * 100, 1) : 0,
         ];
     }
 
@@ -635,12 +681,32 @@ class ReportesController extends Controller
         $envA  = DB::table('emails')->where('estado', 'enviado')->where('fecha_envio', '>=', $fechaInicio)->count();
         $aprA  = DB::table('eventos_email')->where('tipo_evento', 'apertura')->where('fecha_evento', '>=', $fechaInicio)->distinct('email_id')->count('email_id');
         $clkA  = DB::table('clics_enlaces')->where('fecha_click', '>=', $fechaInicio)->distinct('email_id')->count('email_id');
+        $cnvA  = DB::table('clics_enlaces')
+            ->join('enlaces_rastreados', 'enlaces_rastreados.id', '=', 'clics_enlaces.enlace_id')
+            ->where('clics_enlaces.fecha_click', '>=', $fechaInicio)
+            ->where(function ($query) {
+                $query->where('enlaces_rastreados.url_original', 'LIKE', '%wa.me%')
+                    ->orWhere('enlaces_rastreados.url_original', 'LIKE', '%whatsapp.com%')
+                    ->orWhere('enlaces_rastreados.url_original', 'LIKE', '%api.whatsapp%');
+            })
+            ->distinct()
+            ->count('clics_enlaces.contacto_id');
         $rebA  = DB::table('eventos_email')->where('tipo_evento', 'rebote')->where('fecha_evento', '>=', $fechaInicio)->count();
 
         // Período anterior
         $envP  = DB::table('emails')->where('estado', 'enviado')->whereBetween('fecha_envio', [$fechaAnteriorInicio, $fechaAnteriorFin])->count();
         $aprP  = DB::table('eventos_email')->where('tipo_evento', 'apertura')->whereBetween('fecha_evento', [$fechaAnteriorInicio, $fechaAnteriorFin])->distinct('email_id')->count('email_id');
         $clkP  = DB::table('clics_enlaces')->whereBetween('fecha_click', [$fechaAnteriorInicio, $fechaAnteriorFin])->distinct('email_id')->count('email_id');
+        $cnvP  = DB::table('clics_enlaces')
+            ->join('enlaces_rastreados', 'enlaces_rastreados.id', '=', 'clics_enlaces.enlace_id')
+            ->whereBetween('clics_enlaces.fecha_click', [$fechaAnteriorInicio, $fechaAnteriorFin])
+            ->where(function ($query) {
+                $query->where('enlaces_rastreados.url_original', 'LIKE', '%wa.me%')
+                    ->orWhere('enlaces_rastreados.url_original', 'LIKE', '%whatsapp.com%')
+                    ->orWhere('enlaces_rastreados.url_original', 'LIKE', '%api.whatsapp%');
+            })
+            ->distinct()
+            ->count('clics_enlaces.contacto_id');
         $rebP  = DB::table('eventos_email')->where('tipo_evento', 'rebote')->whereBetween('fecha_evento', [$fechaAnteriorInicio, $fechaAnteriorFin])->count();
 
         return [
@@ -652,6 +718,10 @@ class ReportesController extends Controller
             'clics'    => $this->calcularCambio(
                 $envA > 0 ? round(($clkA / $envA) * 100, 1) : 0,
                 $envP > 0 ? round(($clkP / $envP) * 100, 1) : 0
+            ),
+            'conversion' => $this->calcularCambio(
+                $envA > 0 ? round(($cnvA / $envA) * 100, 1) : 0,
+                $envP > 0 ? round(($cnvP / $envP) * 100, 1) : 0
             ),
             'rebotes'  => $this->calcularCambio(
                 $envA > 0 ? round(($rebA / $envA) * 100, 1) : 0,

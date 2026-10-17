@@ -267,12 +267,25 @@ class CampaniaService
 
         $clicsTotales = $campania->enlacesRastreados()->sum('total_clics');
 
+        // ✅ Contactos únicos que dieron clic en enlace de WhatsApp (Conversión)
+        $conversiones = DB::table('clics_enlaces')
+            ->join('enlaces_rastreados', 'enlaces_rastreados.id', '=', 'clics_enlaces.enlace_id')
+            ->where('clics_enlaces.campania_id', $campania->id)
+            ->where(function ($query) {
+                $query->where('enlaces_rastreados.url_original', 'LIKE', '%wa.me%')
+                    ->orWhere('enlaces_rastreados.url_original', 'LIKE', '%whatsapp.com%')
+                    ->orWhere('enlaces_rastreados.url_original', 'LIKE', '%api.whatsapp%');
+            })
+            ->distinct()
+            ->count('clics_enlaces.contacto_id');
+
         // // 🔍 DEBUG
         // Log::info('METRICAS DEBUG', [
         //     'campania_id' => $campania->id,
         //     'enviados' => $enviados,
         //     'aperturas' => $counts->aperturas,
         //     'clics_totales' => $clicsTotales,
+        //     'conversiones' => $conversiones,
         //     'rebotes' => $counts->rebotes,
         //     'quejas' => $counts->quejas,
         // ]);
@@ -322,11 +335,13 @@ class CampaniaService
             'emails_enviados' => (int) $enviados,
             'aperturas' => (int) $counts->aperturas,
             'clics' => (int) $clicsTotales,
+            'conversiones' => (int) $conversiones,
             'rebotes' => (int) $counts->rebotes,
             'quejas' => (int) $counts->quejas,
 
             'tasa_apertura' => $enviados ? round($counts->aperturas / $enviados * 100, 2) : 0,
             'tasa_clics' => $enviados ? round($clicsTotales / $enviados * 100, 2) : 0,
+            'tasa_conversion' => $enviados ? round($conversiones / $enviados * 100, 2) : 0,
             'tasa_rebotes' => $enviados ? round($counts->rebotes / $enviados * 100, 2) : 0,
             'tasa_queja' => $enviados ? round($counts->quejas / $enviados * 100, 2) : 0,
 

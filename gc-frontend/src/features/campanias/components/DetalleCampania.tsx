@@ -268,7 +268,7 @@ const DetalleCampania: React.FC<CampaniaDetailProps> = ({
               <div className="w-6 h-6 border-2 border-[#01D69D] border-t-transparent rounded-full animate-spin"></div>
             </div>
           ) : metricas ? (
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
               <div className="text-center p-3 bg-[#F9FAFB] rounded-lg border border-[#F3F4F6]">
                 <div className="text-lg font-bold text-[#38BDF8]">
                   {metricas.tasa_apertura ?? 0}%
@@ -281,6 +281,15 @@ const DetalleCampania: React.FC<CampaniaDetailProps> = ({
               <div className="text-center p-3 bg-[#F9FAFB] rounded-lg border border-[#F3F4F6]">
                 <div className="text-lg font-bold text-[#01D69D]">{metricas.clics ?? 0}</div>
                 <div className="text-xs text-[#6B7280] mt-1"> Clics</div>
+              </div>
+              <div className="text-center p-3 bg-[#F9FAFB] rounded-lg border border-[#F3F4F6]">
+                <div className="text-lg font-bold text-[#8B5CF6]">
+                  {metricas.tasa_conversion ?? 0}%
+                </div>
+                <div className="text-xs text-[#6B7280] mt-1">Tasa de Conversión</div>
+                <div className="text-[10px] text-[#9CA3AF] mt-1">
+                  {metricas.conversiones ?? 0} conversiones
+                </div>
               </div>
               <div className="text-center p-3 bg-[#F9FAFB] rounded-lg border border-[#F3F4F6]">
                 <div className="text-lg font-bold text-[#FB7185]">
@@ -342,11 +351,20 @@ const DetalleCampania: React.FC<CampaniaDetailProps> = ({
                         color: "white",
                         fontSize: 12,
                       }}
-                      formatter={(value) => [`${value}%`]}
+                      formatter={(value, name) => {
+                        const names: Record<string, string> = {
+                          apertura: "Tasa Apertura (%)",
+                          clics: "Tasa Clics (%)",
+                          conversion: "Tasa Conversión (%)",
+                          rebotes: "Tasa Rebotes (%)",
+                        };
+                        return [`${value}%`, names[name as string] || name];
+                      }}
                     />
                     <Legend wrapperStyle={{ fontSize: 11 }} />
                     <Bar dataKey="apertura" fill="#01D69D" name="Tasa Apertura (%)" radius={[0, 4, 4, 0]} />
                     <Bar dataKey="clics" fill="#38BDF8" name="Tasa Clics (%)" radius={[0, 4, 4, 0]} />
+                    <Bar dataKey="conversion" fill="#8B5CF6" name="Tasa Conversión (%)" radius={[0, 4, 4, 0]} />
                     <Bar dataKey="rebotes" fill="#FB7185" name="Tasa Rebotes (%)" radius={[0, 4, 4, 0]} />
                   </BarChart>
                 </ResponsiveContainer>

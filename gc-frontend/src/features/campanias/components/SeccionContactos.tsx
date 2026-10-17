@@ -40,10 +40,12 @@ interface Metricas {
   emails_enviados: number;
   aperturas: number;
   clics: number;
+  conversiones?: number;
   rebotes: number;
   quejas: number;
   tasa_apertura: number;
   tasa_clics: number;
+  tasa_conversion?: number;
   tasa_rebotes: number;
   contactos: ContactoMetrica[];
   clics_detalle: Record<string, ContactoClicDetalle[]>;

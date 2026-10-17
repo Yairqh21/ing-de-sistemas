@@ -4,3 +4,5 @@ temp_interactive_push.bat
 
 # Credenciales del servidor de producción — NUNCA subir al repo
 servidor-deploy/.env
+config.bat
+node_modules

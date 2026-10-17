@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Mail, MousePointer, Eye, AlertTriangle, ChartNoAxesCombined, Users, TrendingUp, Clock } from "lucide-react";
+import { Mail, MousePointer, Eye, AlertTriangle, ChartNoAxesCombined, Users, TrendingUp, Clock, Target } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card";
 import {
   useMetricasGenerales,
@@ -18,7 +18,7 @@ import {
 } from "./components/DashboardCharts";
 import { LoaderInternal } from "@/components/common/Loaders/LoaderInternal";
 
-const iconMap = { Mail, MousePointer, Eye, AlertTriangle, Clock, TrendingUp, ChartNoAxesCombined, Users };
+const iconMap = { Mail, MousePointer, Eye, AlertTriangle, Clock, TrendingUp, ChartNoAxesCombined, Users, Target };
 
 const Dashboard = () => {
   const [rango, setRango] = useState("7dias");
@@ -110,7 +110,7 @@ const Dashboard = () => {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 lg:gap-6">
         {metricasGenerales.map((metrica: any, index: number) => (
           <MetricCard key={index} metrica={metrica} />
         ))}
